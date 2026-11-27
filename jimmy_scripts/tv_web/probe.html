@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>TV Probe</title>
+<style>
+  /* 刻意只用最保守的 CSS：老電視瀏覽器未必支援 flex／變數 */
+  body { margin: 0; padding: 40px 60px; background: #10141c; color: #e8ecf2;
+         font-family: sans-serif; font-size: 28px; }
+  h1 { font-size: 48px; margin: 0 0 20px 0; color: #7fd1ff; }
+  #status { font-size: 36px; color: #ffd86b; margin-bottom: 20px; }
+  #keys { font-size: 32px; color: #9be89b; margin-top: 20px; }
+  .box { display: inline-block; width: 220px; height: 90px; line-height: 90px;
+         margin: 10px; text-align: center; background: #26303f; border: 4px solid #26303f; }
+  .box.focus { border-color: #ffd86b; background: #3a4a62; }
+  a.link { color: #e8ecf2; text-decoration: none; }
+  a.link:focus, a.link:hover { border-color: #ff7b7b; background: #5a3040; outline: none; }
+  #log { font-size: 22px; color: #9aa6b8; margin-top: 20px; }
+</style>
+</head>
+<body>
+<h1>電視瀏覽器偵測</h1>
+<div id="status">偵測中，請稍候…</div>
+<div>
+  <span class="box focus" id="b0">按鈕 1</span><span class="box" id="b1">按鈕 2</span><span class="box" id="b2">按鈕 3</span>
+</div>
+<div>
+  <a href="#" class="box link" id="L0">連結 A</a><a href="#" class="box link" id="L1">連結 B</a><a href="#" class="box link" id="L2">連結 C</a>
+</div>
+<div id="keys">請按遙控器：↑ ↓ ← → 、OK、返回。看看哪個框會亮起來，或有沒有游標出現</div>
+<div id="log"></div>
+
+<script>
+// ⚠ 本檔只用 ES3／ES5 語法（var、function、無箭頭函式），否則在老瀏覽器整段直接語法錯誤、什麼都不會回報
+var R = { tests: {}, perf: {}, info: {} };
+
+function send(path, obj) {
+  var body = '';
+  try { body = JSON.stringify(obj); } catch (e) { body = String(obj); }
+  try {
+    var x = new XMLHttpRequest();
+    x.open('POST', path, true);
+    x.setRequestHeader('Content-Type', 'text/plain');
+    x.send(body);
+  } catch (e) {
+    // XHR 不能用時退回圖片信標
+    var img = new Image();
+    img.src = path + '?d=' + encodeURIComponent(body);
+  }
+}
+
+function t(name, fn) {
+  try { R.tests[name] = !!fn(); } catch (e) { R.tests[name] = false; }
+}
+function syntax(name, code) {
+  try { new Function(code); R.tests[name] = true; } catch (e) { R.tests[name] = false; }
+}
+function cssProp(prop, val) {
+  var el = document.createElement('div');
+  try { el.style[prop] = val; } catch (e) { return false; }
+  return el.style[prop] !== '' && el.style[prop] !== undefined;
+}
+function now() {
+  return (window.performance && performance.now) ? performance.now() : new Date().getTime();
+}
+
+// 送一筆「我活著」，就算後面全部壞掉也知道頁面有載入
+send('/report', { stage: 'loaded', ua: navigator.userAgent });
+
+// ── 基本資訊
+R.info.ua = navigator.userAgent;
+R.info.screen = screen.width + 'x' + screen.height;
+R.info.viewport = (window.innerWidth || document.documentElement.clientWidth) + 'x' +
+                  (window.innerHeight || document.documentElement.clientHeight);
+R.info.dpr = window.devicePixelRatio || 1;
+R.info.lang = navigator.language || navigator.userLanguage || '';
+
+// ── JS 語法
+syntax('es6_arrow', 'var f = (a) => a;');
+syntax('es6_let_const', 'let a = 1; const b = 2;');
+syntax('es6_template', 'var a = `x${1}`;');
+syntax('es6_class', 'class A {}');
+syntax('es6_destructure', 'var {a} = {a:1};');
+syntax('es2017_async', 'async function f(){ await 1; }');
+syntax('es2020_optional_chain', 'var a = {}; a?.b;');
+
+// ── JS API
+t('JSON', function () { return window.JSON && JSON.parse('{"a":1}').a === 1; });
+t('addEventListener', function () { return !!window.addEventListener; });
+t('querySelector', function () { return !!document.querySelector; });
+t('classList', function () { return !!document.body.classList; });
+t('localStorage', function () { localStorage.setItem('_p', '1'); localStorage.removeItem('_p'); return true; });
+t('Promise', function () { return typeof Promise === 'function'; });
+t('fetch', function () { return typeof fetch === 'function'; });
+t('WebSocket', function () { return typeof WebSocket === 'function' || typeof WebSocket === 'object'; });
+t('requestAnimationFrame', function () { return !!window.requestAnimationFrame; });
+t('canvas2d', function () { return !!document.createElement('canvas').getContext('2d'); });
+t('webgl', function () { var c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); });
+t('video_mp4', function () { return document.createElement('video').canPlayType('video/mp4') !== ''; });
+t('svg', function () { return !!document.createElementNS && !!document.createElementNS('http://www.w3.org/2000/svg', 'svg').createSVGRect; });
+
+// ── CSS
+(function () { var d = document.createElement('div'); d.style.display = 'flex'; R.tests.css_flex = d.style.display === 'flex'; })();
+(function () { var d = document.createElement('div'); d.style.display = 'grid'; R.tests.css_grid = d.style.display === 'grid'; })();
+t('css_transition', function () { return cssProp('transition', 'opacity 1s') || cssProp('webkitTransition', 'opacity 1s'); });
+t('css_transform', function () { return cssProp('transform', 'translateX(1px)') || cssProp('webkitTransform', 'translateX(1px)'); });
+t('css_variables', function () { return window.CSS && CSS.supports && CSS.supports('--a', '0'); });
+
+// ── 效能
+(function () {
+  var s = now(), x = 0, i;
+  for (i = 0; i < 2000000; i++) { x += i % 7; }
+  R.perf.js_loop_2M_ms = Math.round(now() - s);
+
+  s = now();
+  var frag = document.createElement('div');
+  for (i = 0; i < 1000; i++) {
+    var d = document.createElement('div');
+    d.appendChild(document.createTextNode('row ' + i));
+    frag.appendChild(d);
+  }
+  document.body.appendChild(frag);
+  var h = frag.offsetHeight; // 強制排版
+  document.body.removeChild(frag);
+  R.perf.dom_1000_ms = Math.round(now() - s);
+})();
+
+function finish() {
+  send('/report', { stage: 'result', data: R });
+  var ok = 0, all = 0, k;
+  for (k in R.tests) { all++; if (R.tests[k]) ok++; }
+  document.getElementById('status').innerHTML =
+    '✓ 偵測完成，已回傳（支援 ' + ok + '/' + all + ' 項）。JS 迴圈 ' + R.perf.js_loop_2M_ms +
+    ' ms、DOM ' + R.perf.dom_1000_ms + ' ms、動畫約 ' + R.perf.fps + ' fps';
+}
+
+// 量 2 秒動畫幀率；沒有 rAF 就退回 setTimeout 估計
+(function () {
+  var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame ||
+            function (cb) { return setTimeout(function () { cb(now()); }, 16); };
+  var frames = 0, start = now();
+  function step() {
+    frames++;
+    if (now() - start < 2000) { raf(step); }
+    else { R.perf.fps = Math.round(frames * 1000 / (now() - start)); finish(); }
+  }
+  raf(step);
+})();
+
+// ── 遙控器按鍵：每按一次就回報 keyCode，用來對照方向鍵／OK／返回的實際值
+var focusIdx = 0;
+function onKey(e) {
+  e = e || window.event;
+  var code = e.keyCode || e.which;
+  var name = e.key || '';
+  send('/key', { keyCode: code, key: name, type: e.type });
+  document.getElementById('keys').innerHTML = '收到按鍵：keyCode=' + code + (name ? '（' + name + '）' : '') + ' — 已回傳';
+  var boxes = [document.getElementById('b0'), document.getElementById('b1'), document.getElementById('b2')];
+  if (code === 37 && focusIdx > 0) focusIdx--;
+  if (code === 39 && focusIdx < 2) focusIdx++;
+  for (var i = 0; i < 3; i++) boxes[i].className = 'box' + (i === focusIdx ? ' focus' : '');
+  // 返回鍵（常見 8／461／10009）不要讓它直接離開頁面，方便測完
+  if (code === 8 || code === 461 || code === 10009) {
+    if (e.preventDefault) e.preventDefault();
+    return false;
+  }
+}
+if (document.addEventListener) {
+  document.addEventListener('keydown', onKey, false);
+  document.addEventListener('keypress', onKey, false);
+  document.addEventListener('keyup', onKey, false);
+}
+else document.attachEvent('onkeydown', onKey);
+
+// ── 第二輪：方向鍵沒進 keydown → 判斷瀏覽器是「焦點在連結間跳」還是「虛擬滑鼠游標」
+var sentMove = 0;
+function ev(kind, extra) {
+  var o = { kind: kind };
+  for (var k in extra) o[k] = extra[k];
+  send('/key', o);
+  document.getElementById('keys').innerHTML = '收到事件：' + kind + (extra.id ? '（' + extra.id + '）' : '') + ' — 已回傳';
+}
+var links = ['L0', 'L1', 'L2'];
+for (var j = 0; j < links.length; j++) {
+  (function (id) {
+    var a = document.getElementById(id);
+    a.onfocus = function () { ev('focus', { id: id }); };
+    a.onclick = function () { ev('click', { id: id }); return false; };
+    a.onmouseover = function () { ev('mouseover', { id: id }); };
+  })(links[j]);
+}
+document.onmousemove = function (e) {
+  e = e || window.event;
+  if (sentMove < 5) {           // 只回報前 5 次，避免灌爆
+    sentMove++;
+    ev('mousemove', { x: e.clientX, y: e.clientY });
+  }
+};
+document.onclick = function (e) {
+  e = e || window.event;
+  var tg = e.target || e.srcElement;
+  ev('doc_click', { tag: tg && tg.tagName, x: e.clientX, y: e.clientY });
+};
+
+window.onerror = function (msg, src, line) {
+  send('/report', { stage: 'error', msg: String(msg), line: line });
+};
+</script>
+</body>
+</html>

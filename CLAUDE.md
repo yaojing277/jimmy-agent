@@ -296,6 +296,9 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 `tv_cast.py`（2026-11-27）：以 DLNA 控制區網的 BenQ 智慧電視（推圖片／影片、播放控制、音量），
 電視 IP 不寫死、預設 SSDP 搜尋（可 `--host`／`TV_HOST`）。⚠ 成功判準是**電視有沒有來抓檔**，不是 SOAP 200。
 ⚠ 播放中換網址會回 `Transport locked`，須先 Stop、等狀態離開 PLAYING 再設。開關機／切訊號源 DLNA 做不到（需開 ADB）。
+該機（55SY700，2016 年、Opera TV 平台、**非 Android TV**）沒有開發人員選項／ADB，無法遠端清快取或調效能。
+**電視網頁開發規範見 `jimmy_scripts/tv_web/README.md`**（內建瀏覽器是偽裝成 iPad 的 Opera Presto：
+只有 ES5、無 Promise／fetch；遙控器是**虛擬滑鼠游標**，不觸發 keydown、返回鍵攔不到；可視區 1280×610）。
 
 `MouseSideKey`（Hammerspoon lua，滑鼠側鍵視窗管理）已升格獨立專案：`jimmy_scripts/MouseSideKey/` 本身是 git repo，
 推送至私人 repo `yaojing277/mouse-side-key`（remote 內嵌 PAT，與 stock-notify 同組）；另有 Google Drive zip 快照。

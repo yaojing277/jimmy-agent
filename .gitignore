@@ -61,3 +61,4 @@ jimmy_scripts/房屋租賃契約.pdf
 jimmy_scripts/safari_tabs_*.html
 # 自訂批次摘要清單（來自個人瀏覽紀錄，不進公開 repo）
 jimmy_scripts/.yt_watchlist_*.txt
+jimmy_scripts/tv_web/probe_reports.jsonl
