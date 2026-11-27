@@ -293,6 +293,10 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 
 `HelloWorld`（C#/.NET 練習專案；`HelloMaui` 已於 2026-10-06 由 Jimmy 刪除）、`BetterDisplay`（macOS 工具安裝檔）（`AudioTabHighlighter` Safari 擴充已於 2026-10-06 停止開發並移出版控）——彼此獨立、非主線自動化工作，不互相依賴。
 
+`tv_cast.py`（2026-11-27）：以 DLNA 控制區網的 BenQ 智慧電視（推圖片／影片、播放控制、音量），
+電視 IP 不寫死、預設 SSDP 搜尋（可 `--host`／`TV_HOST`）。⚠ 成功判準是**電視有沒有來抓檔**，不是 SOAP 200。
+⚠ 播放中換網址會回 `Transport locked`，須先 Stop、等狀態離開 PLAYING 再設。開關機／切訊號源 DLNA 做不到（需開 ADB）。
+
 `MouseSideKey`（Hammerspoon lua，滑鼠側鍵視窗管理）已升格獨立專案：`jimmy_scripts/MouseSideKey/` 本身是 git repo，
 推送至私人 repo `yaojing277/mouse-side-key`（remote 內嵌 PAT，與 stock-notify 同組）；另有 Google Drive zip 快照。
 重裝＝clone → 雙擊 `install.command`；細節見 memory（[[reference-mousesidekey-backup]]）。

@@ -300,7 +300,7 @@
     <h1>Jimmy 專案總覽</h1>
     <p>個人開發專案、工具程式與自動化腳本</p>
   </div>
-  <div class="last-updated" id="lastUpdated">最後更新：2026-11-21</div>
+  <div class="last-updated" id="lastUpdated">最後更新：2026-11-27</div>
 </header>
 
 <!-- ═══════════════════════════════════════
@@ -1007,6 +1007,14 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-11-27</td>
+          <td>📺 <b>新增 <code>tv_cast.py</code>：以 DLNA 控制區網內的智慧電視</b>。<br>
+          電視沒有開 Google Cast、ADB 或 Android TV 遙控連接埠，但 SSDP 找得到它的 DLNA 播放端（AVTransport／RenderingControl）。腳本提供 <code>discover</code>／<code>status</code>／<code>push</code>／<code>play</code>／<code>pause</code>／<code>stop</code>／<code>volume</code>／<code>mute</code>：<code>push</code> 在 Mac 開一次性 HTTP 伺服器（支援 Range、隨機路徑），圖片電視抓完就收工，影片則持續供檔到播完或 Ctrl-C。電視 IP 不寫死，預設以 SSDP 搜尋。<br>
+          ⚠ <b>成功的判準是「電視有沒有真的來抓檔」</b>，不是 SOAP 回 200——指令被收下、電視卻沒來抓，就是不報錯的失敗，腳本會 exit 1。<br>
+          🐛 播放中直接換網址，電視回 <code>Transport locked</code>；Stop 之後馬上重設也一樣。改為先 Stop、<b>等狀態真的離開 PLAYING</b> 再設，並重試。<br>
+          ✅ 實測：圖片完整抓取、電視端確認畫面出現；15 秒測試影片播完自動偵測 <code>STOPPED</code> 收工；指定不存在的主機正確報錯。開關機、切訊號源 DLNA 做不到，需另開 ADB。</td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-11-21</td>
           <td>⚖️ <b>部分賣出後的剩餘成本改為先進先出，與元大 App 一致</b>。<br>
