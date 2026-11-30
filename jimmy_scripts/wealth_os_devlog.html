@@ -45,6 +45,30 @@ pre{background:#0f172a;color:#e2e8f0;padding:12px 16px;border-radius:8px;overflo
 <code>wealth_sync.yml</code> 排程在這段期間的開發、修 bug 與持股維護操作。維護的雲端檔案是
 <code>Jimmy_Wealth_OS_Master_V4.4_Google.xlsm</code>（Google Drive，就地覆蓋、檔案 ID 不變）。</div>
 
+<h2>2026-11-30　現金改為逐帳戶記錄：「現金明細」分頁＋<code>cash_balance.py</code></h2>
+<p><b>需求：</b>Jimmy 傳來理財 App「流動資金」截圖（四個帳戶各自的餘額與更新日），要求建分頁儲存，並更新相關資料與 <code>12_設定</code>。</p>
+
+<p><b>實作：</b><code>12_設定</code> B6 是全檔現金的唯一事實來源（Dashboard、<code>04_ETF分析</code> B13、<code>09_壓力測試</code>、資產歷史淨資產、信貸負債比率都讀它），
+但它只是一個總數。新增「股價試算／現金明細」分頁逐帳戶記錄（記錄日／帳戶／餘額／餘額日期，每批末列為合計，由新到舊、每次整批保留），
+<code>cash_balance.py push</code> 把最新一批合計寫回 B6、順手更新 B20「資料更新日」（原本停在 7 月）。
+分頁放在股價試算而非 xlsm，比照「複委託持股」：人工維護的明細放試算表，xlsm 只收結果。</p>
+
+<p><b>踩坑與解法：</b></p>
+<ul>
+<li class="warn"><b>日期欄被試算表轉成日期序列。</b>以 <code>USER_ENTERED</code> 寫入的 <code>2026/11/30</code> 讀回來是序號，第一版 <code>push</code> 因此看不懂記錄日。
+改用 <code>FORMATTED_VALUE</code> 讀取（金額去千分位再轉整數）。</li>
+<li class="warn"><b>總數混了舊資料不會報錯。</b>四個帳戶有一個的餘額日期早了兩個多月，加總照樣算得出來。
+因此逐列保留「餘額日期」，早於記錄日 30 天以上就在分頁與 <code>show</code> 標 ⚠（判斷鐵律 5）。</li>
+<li class="note"><b>漏打帳戶的防線：</b><code>record --expect-total</code> 以截圖上的合計核對各帳戶加總，不符就不寫。
+這個合計來自 App，沒有參與推導，才算得上驗證（判斷鐵律 1）。</li>
+<li class="note">寫 xlsm 走 zip 手術：只換 <code>12_設定</code> 那個元件，驗證元件清單一致、只有該元件改變、XML 合法、讀回值正確，
+上傳前比對雲端修改時間未變。</li>
+</ul>
+
+<p><b>驗證結果：</b>四個帳戶加總與截圖合計一致；B6、B20 讀回正確。之後跑「更新所有分頁」（帶 <code>--date</code>）與 <code>loan_funding.py</code>：
+Dashboard B6、<code>04</code> B13 快取都是新值，<code>16_資產歷史</code> 當日淨資產＝市值＋房屋−負債＋新現金（手算一致），信貸負債比率改用新現金重算。
+同一輪「正二分析」因 TWSE 取價失敗而跳過，該分頁保留當晚排程寫入的資料（已含當日），未受影響。</p>
+
 <h2>2026-11-21　部分賣出改用先進先出：讓剩餘成本與元大 App 一致</h2>
 <p><b>需求：</b>11/20 鴻海盤中零股賣出 600 股後，Jimmy 傳來 App 的鴻海與凱基金持有成本，指出系統均價不對，要求修正。</p>
 
