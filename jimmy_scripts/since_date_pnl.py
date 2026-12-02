@@ -19,8 +19,8 @@
   python3 since_date_pnl.py --date 2026-10-16 --dry-run --html investment_since_0703_report.html
   python3 since_date_pnl.py --until 2026-10-16 --dry-run --html investment_since_0703_1016_report.html
                                                         # 只算 7/3～10/16 買進的批次（結算日預設今天）
-  python3 since_date_pnl.py --since 2026-10-20 --dry-run --html investment_since_1020_report.html
-                                                        # 另一波加碼：10/20 起買進的批次
+  python3 since_date_pnl.py --since 2026-10-20 --until 2026-11-25 --dry-run --html investment_since_1020_1125_report.html
+                                                        # 另一波加碼：10/20～11/25 買進的批次
                                                         # 產出完整 HTML 報告（--dry-run 則只產 HTML、不寫分頁）
 """
 import argparse
@@ -777,7 +777,7 @@ def main():
             f.write(render_html(per, divs, s, asof, hist, s["net"] - prev if prev is not None else None))
         print(f"✓ 已產出 {a.html}")
     def write_line(delta):
-        # 「7/3起加碼損益」或「10/20起加碼損益」／「7/3～10/16加碼損益」
+        # 「7/3起加碼損益」或「7/3～10/16加碼損益」／「10/20～11/25加碼損益」
         line = f"{period().replace(' ', '')}加碼損益 {s['net']:+,}（{s['pct']:+.2f}%）"
         if delta is not None:
             line += f"，較前日 {delta:+,}"

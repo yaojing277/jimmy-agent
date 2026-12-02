@@ -142,7 +142,7 @@
   同步上線——**只同步不改寫 devlog 內容**。線上頁 https://yaojing277.github.io/projects/schedule_runlog.html 。
   需 secret `PAGES_PAT`；缺了整步安靜跳過不算失敗。
 - **每日 LINE 訊息格式**（2026-10-21 Jimmy 指定）：第 1 行執行結果 → `7/3～10/16加碼損益` →
-  `10/20起加碼損益` → `國泰6/8起`，三行皆含較前日；組裝邏輯在 `wealth_sync.yml` 最後一步。
+  `10/20～11/25加碼損益` → `國泰6/8起`，三行皆含較前日；組裝邏輯在 `wealth_sync.yml` 最後一步。
   「7/3起全部合計」與信貸負債比率仍每日更新，只是**不推送**。
 - 注意：GitHub 排程在 repo 連續 60 天無活動會自動停用；PAT 內嵌於 remote（與到期日綁定）。
 
@@ -235,7 +235,7 @@
 | `sheet_value_guard.py` | 改公式前後的安全網：`snapshot`/`diff` 比對計算值 |
 | `trade_entry_server.py` / `trade_entry_appscript.gs` | 買進紀錄輸入網頁（localhost:8765）與 Apps Script 後端橋接 |
 | `etf_ex_dividend_calendar.py` | ETF＋上市個股 除息日／發放日同步 Google 日曆（個股 2026-10-25 起）：`sync`（Service Account 全自動，排程用）／`check`+`mark`（本機無 SA 時，搭配 Calendar MCP 手動建） |
-| `since_date_pnl.py` | 「**7/3 起加碼損益**」每日結算（2026-10-04 起隨 `wealth_sync.yml` 每個交易日跑）：讀「股票買賣紀錄」依「股票分割」換算後逐代號 FIFO，對起算日（`SINCE`，含）後買進的批次算已實現＋未實現（以結算日收盤價、扣假設賣出的手續費 0.1425%×6 折與證交稅 ETF 0.1%／個股 0.3%）＋期間配息（上市 TWT49U、上櫃櫃買 exDailyQ）；整張重寫「股價試算」分頁 `加碼損益_0703`（右側 M:P 為每日走勢、由新到舊、同日覆寫），並以 `--line-file` 輸出一行摘要；`--dry-run`／`--date`。**金額屬個人資料，刻意不發佈到公開 GitHub Pages**。[2026-10-21 起] `--html PATH` 產完整自足報告（含 charset、`@media print` A4 樣式）、`--since`／`--until` 另算任一波加碼（**只能搭配 `--dry-run`**，分頁走勢是 7/3 起不設結束日那組）；dry-run 的 `--line-file` 以「前一交易日收盤重算同一波再相減」算較前日；結算日非交易日會先退回最近交易日。**目前追蹤兩波、互不重疊**：7/3～10/16（`--until 2026-10-16`）與 10/20 起（`--since 2026-10-20`）；**10/19 兩筆 00631L 依 Jimmy 指示不計入任何一波**。報告檔名一律 `investment_since_*_report.html/.pdf`（`.gitignore` 靠這個樣式擋住） |
+| `since_date_pnl.py` | 「**7/3 起加碼損益**」每日結算（2026-10-04 起隨 `wealth_sync.yml` 每個交易日跑）：讀「股票買賣紀錄」依「股票分割」換算後逐代號 FIFO，對起算日（`SINCE`，含）後買進的批次算已實現＋未實現（以結算日收盤價、扣假設賣出的手續費 0.1425%×6 折與證交稅 ETF 0.1%／個股 0.3%）＋期間配息（上市 TWT49U、上櫃櫃買 exDailyQ）；整張重寫「股價試算」分頁 `加碼損益_0703`（右側 M:P 為每日走勢、由新到舊、同日覆寫），並以 `--line-file` 輸出一行摘要；`--dry-run`／`--date`。**金額屬個人資料，刻意不發佈到公開 GitHub Pages**。[2026-10-21 起] `--html PATH` 產完整自足報告（含 charset、`@media print` A4 樣式）、`--since`／`--until` 另算任一波加碼（**只能搭配 `--dry-run`**，分頁走勢是 7/3 起不設結束日那組）；dry-run 的 `--line-file` 以「前一交易日收盤重算同一波再相減」算較前日；結算日非交易日會先退回最近交易日。**目前追蹤兩波、互不重疊**：7/3～10/16（`--until 2026-10-16`）與 10/20～11/25（`--since 2026-10-20 --until 2026-11-25`，2026-12-03 Jimmy 指定結束日；11/26 起的買進不屬於任何一波，只計入「加碼損益_0703」）；**10/19 兩筆 00631L 依 Jimmy 指示不計入任何一波**。報告檔名一律 `investment_since_*_report.html/.pdf`（`.gitignore` 靠這個樣式擋住） |
 | `drive_report_sync.py` / `html_to_pdf.py` | 加碼損益報告同步 Google 雲端硬碟（2026-10-19 起）：`create`（**本機**以本人帳號建檔並分享給 SA；`--no-share` 一次性上傳不分享）／`update <檔案ID>`（排程用 SA 就地覆蓋，ID 不變）。⚠ **SA 沒有儲存空間、不能自己建檔**。`html_to_pdf.py` 以無頭瀏覽器列印成 PDF（雲端排程用 runner 內建 Chrome，`pip install playwright` 不下載瀏覽器；本機用 Playwright Chromium），頁面沒寫 `@page` 時預設 A4＋頁邊距。雲端硬碟不會把 HTML 當網頁顯示，**要看請開 PDF**。排程每個交易日覆蓋兩波各一份 HTML＋PDF（檔案 ID 寫在 `wealth_sync.yml`） |
 | `patch_asset_history.py` | 「16_資產歷史」補登／更正指定日期（寫完一併依買賣紀錄重寫 I 欄淨投入）（`rows.json`：`{"YYYY/MM/DD": [總市值, 成本]}`），沿用 `surgical_write`／`_update_history`（2026-10-09 起依日期排序插入，補過去日期會落在正確位置）＋`full_refresh` 重建 02_每日漲跌；預設只預覽並驗證日期順序，`--yes` 才上傳 |
 | `cathay_since_pnl.py` | 「**國泰 6/8 起報酬**」（2026-10-09 起隨 `wealth_sync.yml` 每個交易日跑，排在國泰漲跌之後、該步成功才跑）：讀雲端 xlsm 的 `03_國泰漲跌` 每日表，算淨損益（期末−基準−淨投入，與單日損益加總雙向驗算）、簡單／Modified Dietz／TWR 三種報酬、各月貢獻、資金投入與單日極值；`--sheet` 整張重寫「股價試算」分頁 `國泰報酬_0608`（M:P 每日走勢、由新到舊、同日覆寫）、`--line-file` 併入每日 LINE 第三行、`--expect-date` 防呆（xlsm 最新日期不是今天就中止不寫）、`--no-files` 不產報告。本機不帶參數則產 Markdown＋HTML 報告（不進版控）；含帳戶金額的人工註記放 `cathay_report_notes.json`（不進版控，缺檔照常產出）。⚠ 帳戶市值口徑、**未扣假設賣出成本**，與「加碼損益_0703」口徑不同、不可直接相加 |
