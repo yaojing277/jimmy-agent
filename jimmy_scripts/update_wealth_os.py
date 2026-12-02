@@ -3010,6 +3010,10 @@ def _refresh_lev2bal(zin, wb, S, date_str, styles=("58", "5")):
 
 
 # ========================= --full:全分頁快取刷新 =========================
+# 05_個股分析 G 欄「加碼建議」公式格的文字(依 F 欄判斷);改文字要連 xlsm 內的公式一起改。
+STOCK_ADVICE = {"偏高": "單一持股偏高，停止新增", "留意": "接近上限，留意集中度", "合理": "觀察"}
+
+
 def _xml_cache(xml, ref, value, is_str=False):
     """公式格:保留 <f>,重寫快取 <v>。找不到格或非公式格即中止。"""
     m = re.search(rf'<c r="{ref}"([^>]*?)>(.*?)</c>', xml, re.S)
@@ -3325,8 +3329,13 @@ def full_refresh(path_in, path_out, date_str):
         r = 4 + i
         C(p, f"B{r}", d['F']); C(p, f"C{r}", d['S'])
         C(p, f"D{r}", d['G']); C(p, f"E{r}", d['H'])
-        C(p, f"F{r}", "偏高" if d['S'] > cfg["single_max"] else
-          ("留意" if d['S'] > 0.1 else "合理"), True)
+        judge = ("偏高" if d['S'] > cfg["single_max"] else
+                 "留意" if d['S'] > 0.1 else "合理")
+        C(p, f"F{r}", judge, True)
+        # G 加碼建議:只有「公式格」才刷快取(2026-12-03 起 6515 跟著 F 欄判斷);
+        #   其餘列是人手寫的配置備註,一律不動。文字須與格內公式一致,否則快取與重算會不同。
+        if re.search(rf'<c r="G{r}"[^>]*?><f', X[p]):
+            C(p, f"G{r}", STOCK_ADVICE[judge], True)
 
     # 08_投資路線圖(C 欄靜態現況股數;D 欄目標為引用 12_設定 的公式,E 欄達成率)
     p = tabs["08_投資路線圖"]
