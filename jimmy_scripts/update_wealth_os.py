@@ -3010,8 +3010,13 @@ def _refresh_lev2bal(zin, wb, S, date_str, styles=("58", "5")):
 
 
 # ========================= --full:全分頁快取刷新 =========================
-# 05_個股分析 G 欄「加碼建議」公式格的文字(依 F 欄判斷);改文字要連 xlsm 內的公式一起改。
+# 「加碼建議」公式格的文字(05_個股分析 G 欄、03_持股總表 U 欄);改文字要連 xlsm 內的公式一起改。
 STOCK_ADVICE = {"偏高": "單一持股偏高，停止新增", "留意": "接近上限，留意集中度", "合理": "觀察"}
+
+
+def _conc_judge(share, single_max):
+    """單一持股集中度判斷(05_個股分析 F 欄同口徑),只准寫這一份。"""
+    return "偏高" if share > single_max else "留意" if share > 0.1 else "合理"
 
 
 def _xml_cache(xml, ref, value, is_str=False):
@@ -3210,6 +3215,9 @@ def full_refresh(path_in, path_out, date_str):
     for d in S:
         for col in "EFGHPQRS":
             C(p, f"{col}{d['row']}", d[col])
+        # U 加碼建議:同 05 G 欄,只有「公式格」才刷快取,其餘列的手寫備註不動。
+        if re.search(rf'<c r="U{d["row"]}"[^>]*?><f', X[p]):
+            C(p, f"U{d['row']}", STOCK_ADVICE[_conc_judge(d['S'], cfg["single_max"])], True)
 
     # 列30 起:賺賠口徑說明(每次 --full 重寫,內容不會飄)
     for i, t in enumerate([
@@ -3329,8 +3337,7 @@ def full_refresh(path_in, path_out, date_str):
         r = 4 + i
         C(p, f"B{r}", d['F']); C(p, f"C{r}", d['S'])
         C(p, f"D{r}", d['G']); C(p, f"E{r}", d['H'])
-        judge = ("偏高" if d['S'] > cfg["single_max"] else
-                 "留意" if d['S'] > 0.1 else "合理")
+        judge = _conc_judge(d['S'], cfg["single_max"])
         C(p, f"F{r}", judge, True)
         # G 加碼建議:只有「公式格」才刷快取(2026-12-03 起 6515 跟著 F 欄判斷);
         #   其餘列是人手寫的配置備註,一律不動。文字須與格內公式一致,否則快取與重算會不同。
