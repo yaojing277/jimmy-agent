@@ -694,7 +694,11 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 
 - 深入文件都在 `jimmy_scripts/`：`README_sheet_tools.md`（Sheets 工具細節）、
   `SHEETS_API_SETUP.md`（API 初始設定）、`換電腦環境還原指南.md`（環境重建）。
-- **`00_正二分析` 用固定起日** `LEV2_SINCE = 2026-07-01`（`update_wealth_os.py` 一個常數；
+- **xlsm 的 `00_正二分析` 分頁已於 2026-12-04 依 Jimmy 指示刪除**，`update_wealth_os.py` 以 `LEV2_ENABLED = False`
+  停止計算（`_refresh_lev2` 保留，改回 True 並補回分頁即可恢復）。**正二分析網頁照常**——排程另一步
+  `lev2_analysis.py --html` 產生，不受此開關影響。⚠ **網頁版是滾動近 60 個交易日**（workflow 沒帶 `--since`），
+  下面的固定起日**只用在已刪除的 xlsm 分頁**；分割還原（`SPLITS`）兩邊共用、仍然有效。
+- **（已停用）`00_正二分析` 用固定起日** `LEV2_SINCE = 2026-07-01`（`update_wealth_os.py` 一個常數；
   `lev2_analysis.py` 另有 `--since`）。固定起日每天看到同一段期間的累積比較，不會因視窗往前滑而讓
   「累積差」無聲改變；代價是列數隨時間成長（分頁為資料驅動，不必改版面）。
   ⚠ **TWSE 歷史收盤價不還原分割**（`twse_hist.daily_closes` 原樣回傳）。
@@ -801,7 +805,7 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 
 - [2026-08-19] **正二 ETF 每日漲跌分析**（v1.0 完成）
   - **00631L**（元大台灣50正2）vs **00685L**（群益臺灣加權正2）；引擎 `lev2_analysis.py`，
-    產出 CLI／HTML 圖卡／xlsm `00_正二分析` 分頁。已部署 https://yaojing277.github.io/leverage-etf/ 。
+    產出 CLI／HTML 圖卡（xlsm `00_正二分析` 分頁已於 2026-12-04 刪除）。已部署 https://yaojing277.github.io/leverage-etf/ 。
   - 固定起日與分割還原的坑見「其他」。說「**續做正二分析**」或「**更新正二分析**」即可接手。
 
 - [2026-07-12] **YouTube 影片 AI 摘要工具**（v3.0；摘要庫 85 部）

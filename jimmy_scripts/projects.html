@@ -758,7 +758,7 @@
         <li class="done">近 60 交易日每日漲跌明細 + 統計</li>
         <li class="done">雙線累積報酬走勢圖 + 差異柱狀圖</li>
         <li class="done">全表響應式設計（深色主題）</li>
-        <li class="done">Wealth OS xlsm 同步（00_正二分析 分頁自動更新）</li>
+        <li class="done">Wealth OS xlsm 同步（00_正二分析 分頁；2026-12-04 依指示移除，網頁版照常更新）</li>
         <li class="done">每個交易日排程自動重算並部署 GitHub Pages</li>
         <li class="done">比較對象改為 00685L（10/03，標的集中定義於 lev2_analysis）</li>
       </ul>
@@ -1007,6 +1007,12 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-04</td>
+          <td>🗑 <b>Wealth OS 刪除 <code>00_正二分析</code> 分頁，「更新所有分頁」不再計算它</b>（Jimmy 指示）。<br>
+          <code>update_wealth_os.py</code> 新增開關 <code>LEV2_ENABLED = False</code>，重建程式保留，改回 True 並補回分頁即可恢復。xlsm 以 zip 手術移除該分頁與它的繪圖元件（刪前確認沒有任何公式或圖表引用它）。📌 <b>正二分析網頁</b>（leverage-etf）由排程另一步產生，<b>不受影響、照常每日更新</b>。<br>
+          ✅ 刪除後其餘分頁的快取值與刪除前完全相同；新程式先對新檔離線跑完整「更新所有分頁」，上傳後正式流程照常完成，雲端剩 22 張分頁。</td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-04</td>
           <td>🗂 <b>Wealth OS 分頁重新編號</b>：原本 <code>03_國泰漲跌</code> 與持股總表同用 03，改為持股總表～現金流各 +1（<code>04_持股總表</code>／<code>05_ETF分析</code>／<code>06_個股分析</code>／<code>07_阿良資產負債表</code>／<code>08_現金流</code>），<b>刪除 <code>08_投資路線圖</code></b>，<code>02_每日漲跌 _歷史明細大改前</code> 移到最後。<br>

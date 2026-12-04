@@ -131,6 +131,9 @@ DAILY_TAB = "02_每日漲跌"
 # 資料源在 TWSE 而非表內,故全部寫死為數值,不寫公式。
 # 抓取失敗只警告不中斷 —— wealth_sync.yml 每日排程會跑 --full,不能因外部 API 抖動整批失敗。
 LEV2_TAB = "00_正二分析"
+# 2026-12-04 起停用:Jimmy 指示刪除 00_正二分析 分頁、不再計算(_refresh_lev2 保留,改回 True 並重建分頁即可恢復)。
+#   網頁版 https://yaojing277.github.io/leverage-etf/ 由 workflow 另一步 lev2_analysis.py --html 產生,不受此開關影響。
+LEV2_ENABLED = False
 # 00_正二分析的資料區間:2026-10-20 Jimmy 指示改為**固定起日**(原為滾動近 60 個交易日)。
 # 固定起日的好處是每天看到的是同一段期間的累積比較,不會因為視窗往前滑而讓
 # 「累積差」這類指標無聲改變;代價是列數隨時間成長(分頁為資料驅動,不需改版面)。
@@ -3577,7 +3580,7 @@ def full_refresh(path_in, path_out, date_str):
         dxml = dxml.replace("<drawing ", block + "<drawing ")
 
     # 00_正二分析:由 TWSE 抓 00631L/00685L 收盤重建整張 sheetData
-    lev2_part, lev2_xml = _refresh_lev2(zin)
+    lev2_part, lev2_xml = _refresh_lev2(zin) if LEV2_ENABLED else (None, None)
     # 07_阿良資產負債表:03 現值 + 12_設定 參數整張重建
     bal_part, bal_xml, bal = (_refresh_lev2bal(zin, wb, S, date_str) if LEV2BAL_ENABLED
                               else (None, None, None))
