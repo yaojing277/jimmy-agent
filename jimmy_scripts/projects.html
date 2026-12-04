@@ -300,7 +300,7 @@
     <h1>Jimmy 專案總覽</h1>
     <p>個人開發專案、工具程式與自動化腳本</p>
   </div>
-  <div class="last-updated" id="lastUpdated">最後更新：2026-12-03</div>
+  <div class="last-updated" id="lastUpdated">最後更新：2026-12-04</div>
 </header>
 
 <!-- ═══════════════════════════════════════
@@ -1007,6 +1007,12 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-04</td>
+          <td>🗂 <b>Wealth OS 分頁重新編號</b>：原本 <code>03_國泰漲跌</code> 與持股總表同用 03，改為持股總表～現金流各 +1（<code>04_持股總表</code>／<code>05_ETF分析</code>／<code>06_個股分析</code>／<code>07_阿良資產負債表</code>／<code>08_現金流</code>），<b>刪除 <code>08_投資路線圖</code></b>，<code>02_每日漲跌 _歷史明細大改前</code> 移到最後。<br>
+          xlsm 以 zip 手術改名：公式、圖表與文字裡的舊名全數換新，刪除分頁連同它的繪圖元件一併移除（刪前確認沒有任何公式引用它）。<code>update_wealth_os.py</code> 等四支腳本同步改常數，並拿掉寫入 08 的段落。<br>
+          ✅ 轉換後舊名零殘留、所有跨分頁引用都指向存在的分頁、全部快取值與轉換前相同；新程式對新檔案離線跑完整「更新所有分頁」後才上傳，上傳後正式流程與國泰、資金來源等讀檔腳本都正常。</td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-03</td>
           <td>📄 <b>第二波加碼報告改為固定批次 10/20～11/25</b>（原為 10/20 起、不設結束日），比照 7/3～10/16 那份。<br>

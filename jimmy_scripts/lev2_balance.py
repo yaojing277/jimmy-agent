@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """lev2_balance.py — 阿良「正二人生資產負債表」計算引擎(純計算,不碰雲端)
 
-供 update_wealth_os.py --full 重建「06_阿良資產負債表」分頁使用;也可單獨對本機 xlsm 印報表驗證:
+供 update_wealth_os.py --full 重建「07_阿良資產負債表」分頁使用;也可單獨對本機 xlsm 印報表驗證:
   python3 lev2_balance.py --xlsm Jimmy_Wealth_OS_Master_V4.4_Google.xlsm
 
 範本邏輯:
@@ -169,7 +169,7 @@ def print_report(r):
         p(f"    需求合計 {r['ladder_total']:,.0f} vs 現金 {r['cash']:,.0f}:{ok}")
 
 
-def holdings_from_wb(wb, tab="03_持股總表"):
+def holdings_from_wb(wb, tab="04_持股總表"):
     ws = wb[tab]
     out = []
     for r in range(3, ws.max_row + 1):

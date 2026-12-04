@@ -7,7 +7,7 @@
 流程:
   1. Sheets API 讀「股價試算」最新 Jimmy_YYMMDD 分頁(自動挑日期最大者)
   2. Drive API 下載 Jimmy_Wealth_OS_Master_V4.4_Google.xlsm(先留本機備份)
-  3. zip 手術式更新「03_持股總表」:只重寫該分頁 XML、sharedStrings、workbook.xml(calcPr),
+  3. zip 手術式更新「04_持股總表」:只重寫該分頁 XML、sharedStrings、workbook.xml(calcPr),
      其餘元件(drawings/巨集按鈕、VBA、metadata、圖表)位元組原封不動
        C買進價/D股數/I~K歷史價/L現價/M購入數/N購入成本/O平均股價 + 標頭日期 + A1 標題
        E/F/G/H/P/Q/R/S 為公式,不動;設 fullCalcOnLoad 讓 Excel 開檔重算
@@ -65,7 +65,7 @@ DRIVE_SCOPE = "https://www.googleapis.com/auth/drive"
 
 XLSM_FILE_ID = "1WCx7vav1olLNs8WJ7EQ4nr6zqG9csCGj"   # Jimmy_Wealth_OS_Master_V4.4_Google.xlsm
 XLSM_MIME = "application/vnd.ms-excel.sheet.macroenabled.12"
-TARGET_TAB = "03_持股總表"
+TARGET_TAB = "04_持股總表"
 
 # ===== 賺賠口徑:扣「假設現在全部賣出」的交易成本(2026-10-28 Jimmy 指示) =====
 # 讓 03 的 G 欄與元大 App 的「損益」同口徑。實測 00675L/00685L/00878 三檔逐元吻合。
@@ -74,7 +74,7 @@ TARGET_TAB = "03_持股總表"
 SELL_FEE_RATE = 0.001425
 SELL_TAX_STOCK = 0.003            # 個股證交稅 0.3%
 SELL_TAX_ETF = 0.001              # ETF 證交稅 0.1%
-NOTE_ROW = 30                     # 03_持股總表 口徑說明的起始列
+NOTE_ROW = 30                     # 04_持股總表 口徑說明的起始列
 
 
 def sell_cost(mv, cat):
@@ -138,10 +138,10 @@ LEV2_TAB = "00_正二分析"
 LEV2_SINCE = datetime(2026, 7, 1).date()
 LEV2_DAYS = 60            # 僅 lev2_analysis CLI 的預設值;本腳本一律走 LEV2_SINCE
 
-# 06_阿良資產負債表:每次 --full 由 lev2_balance 以 03 現值 + 12_設定 參數整張重建(數值寫死)
+# 07_阿良資產負債表:每次 --full 由 lev2_balance 以 03 現值 + 12_設定 參數整張重建(數值寫死)
 # 12_設定 缺參數只警告不中斷,理由同上
-LEV2BAL_TAB = "06_阿良資產負債表"
-# 2026-09-16 起停用:Jimmy 改回手動維護範本版面(D9 改引用 03_持股總表 合計),重建會覆蓋手動公式
+LEV2BAL_TAB = "07_阿良資產負債表"
+# 2026-09-16 起停用:Jimmy 改回手動維護範本版面(D9 改引用 04_持股總表 合計),重建會覆蓋手動公式
 LEV2BAL_ENABLED = False
 
 # 11_投資日誌:2026-10-04 起每次同步由「股價試算/股票買賣紀錄」整張重建(一張委託一列、實際成交價、
@@ -2670,7 +2670,7 @@ def _build_lev2_sheetdata(data, st_title="58", st_hdr="5"):
     return LEV2_COLS + "<sheetData>" + "".join(rows) + "</sheetData>", 17 + len(d)
 
 
-# ==================== 04_ETF分析｜持股明細(列33 起) ====================
+# ==================== 05_ETF分析｜持股明細(列33 起) ====================
 # ⚠ 列3~14 是 Jimmy 手動維護的分類彙總,**公式一個字都不改**,明細另起一塊放在下面。
 #   列4~9 是「類別」層級(高股息ETF 一列涵蓋 0056/00878/00919/00934),
 #   股數與市價在那個層級沒有定義,所以不能在那張表的市值前面插欄——改成這張逐檔明細。
@@ -2701,15 +2701,15 @@ def _etf_cell(ref, s, f=None, v=None, text=None):
 def _build_etf_detail_cells(S, F27, start=ETF_DETAIL_START):
     """回 ({列號: <c>…}, 最後列號, 檔數)。
 
-    股數/市價/市值一律**引用 03_持股總表**(公式),所以 Excel 重算後值不會變;
+    股數/市價/市值一律**引用 04_持股總表**(公式),所以 Excel 重算後值不會變;
     <v> 快取一併寫入,排程跑完不開檔讀到的也是當天的值。
     ⚠ 小計與合計列**刻意不填股數與市價**——跨代號相加沒有意義
       (高股息那組橫跨四檔、價格 27~50 元不等,股數相加更是把不同東西加在一起)。
     """
-    T = "\'03_持股總表\'"
+    T = "\'04_持股總表\'"
     cells, n, subs = {}, start, []
     cells[n] = _etf_cell(f"A{n}", _ED["note"], text=(
-        "── 持股明細(引用 03_持股總表,每次「更新所有分頁」重建)──"
+        "── 持股明細(引用 04_持股總表,每次「更新所有分頁」重建)──"
         "　⚠ 小計/合計不填股數與市價:跨代號相加沒有意義"))
     n += 1
     cells[n] = "".join(_etf_cell(f"{c}{n}", _ED["hdr"], text=h) for c, h in
@@ -2789,12 +2789,12 @@ def _write_etf_detail(xml, S, F27, start=ETF_DETAIL_START, span=ETF_DETAIL_SPAN)
     """
     m = re.search(r"<sheetData>(.*?)</sheetData>", xml, re.S)
     if not m:
-        print("  ⚠ 04_ETF分析 找不到 sheetData,跳過持股明細")
+        print("  ⚠ 05_ETF分析 找不到 sheetData,跳過持股明細")
         return xml, 0, 0
     cells, last, cnt = _build_etf_detail_cells(S, F27, start)
     end = start + span - 1
     if last > end:
-        print(f"  ⚠ 04_ETF分析 持股明細需要到列{last},超出清理範圍 {start}~{end},跳過"
+        print(f"  ⚠ 05_ETF分析 持股明細需要到列{last},超出清理範圍 {start}~{end},跳過"
               f"(請調大 ETF_DETAIL_SPAN)")
         return xml, 0, 0
 
@@ -2872,13 +2872,13 @@ def _refresh_lev2(zin, styles=("58", "5")):
     return part, xml
 
 
-# ========================= 06_阿良資產負債表 =========================
+# ========================= 07_阿良資產負債表 =========================
 LEV2BAL_COLS = ('<cols><col customWidth="1" min="1" max="1" width="22.0"/>'
                 '<col customWidth="1" min="2" max="9" width="14.0"/></cols>')
 
 
 def _build_lev2bal_sheetdata(r, date_str, st_title="58", st_hdr="5"):
-    """組 06_阿良資產負債表 的 <cols>+<sheetData>;r 為 lev2_balance.compute() 回傳。
+    """組 07_阿良資產負債表 的 <cols>+<sheetData>;r 為 lev2_balance.compute() 回傳。
     百分比一律 ×100 寫成數值(標籤註明 %),與 00_正二分析 同慣例。"""
     from lev2_balance import LABEL, code_of
     NUM = "0"
@@ -2894,8 +2894,8 @@ def _build_lev2bal_sheetdata(r, date_str, st_title="58", st_hdr="5"):
         put(f"{ck}{n}", st_hdr, key, True)
         put(f"{cv}{n}", NUM, val, isinstance(val, str))
 
-    put("A1", st_title, f"06_阿良資產負債表｜正二人生資產負債表（自動重建 {date_str}）", True)
-    put("A2", st_hdr, "資料：03_持股總表 現值 + 12_設定 參數｜本金槓桿只計信貸，房貸不計入", True)
+    put("A1", st_title, f"07_阿良資產負債表｜正二人生資產負債表（自動重建 {date_str}）", True)
+    put("A2", st_hdr, "資料：04_持股總表 現值 + 12_設定 參數｜本金槓桿只計信貸，房貸不計入", True)
 
     B = r["buckets"]
     put("A4", st_title, "── 資產負債（元）──", True)
@@ -3010,12 +3010,12 @@ def _refresh_lev2bal(zin, wb, S, date_str, styles=("58", "5")):
 
 
 # ========================= --full:全分頁快取刷新 =========================
-# 「加碼建議」公式格的文字(05_個股分析 G 欄、03_持股總表 U 欄);改文字要連 xlsm 內的公式一起改。
+# 「加碼建議」公式格的文字(06_個股分析 G 欄、04_持股總表 U 欄);改文字要連 xlsm 內的公式一起改。
 STOCK_ADVICE = {"偏高": "單一持股偏高，停止新增", "留意": "接近上限，留意集中度", "合理": "觀察"}
 
 
 def _conc_judge(share, single_max):
-    """單一持股集中度判斷(05_個股分析 F 欄同口徑),只准寫這一份。"""
+    """單一持股集中度判斷(06_個股分析 F 欄同口徑),只准寫這一份。"""
     return "偏高" if share > single_max else "留意" if share > 0.1 else "合理"
 
 
@@ -3036,7 +3036,7 @@ def _xml_cache(xml, ref, value, is_str=False):
 def _xlround(x, nd=0):
     """Excel 的 ROUND:四捨五入且「遠離零」。
     ⚠ Python 內建 round() 是銀行家捨入(round(0.095, 2) 給 0.09),
-      拿它去重算 04_ETF分析 C 欄那種 ROUND(...,2) 公式會與 Excel 差一個位階。"""
+      拿它去重算 05_ETF分析 C 欄那種 ROUND(...,2) 公式會與 Excel 差一個位階。"""
     import decimal
     return float(decimal.Decimal(repr(float(x))).quantize(
         decimal.Decimal(1).scaleb(-nd), rounding=decimal.ROUND_HALF_UP))
@@ -3124,7 +3124,7 @@ def full_refresh(path_in, path_out, date_str):
     mort, loan = cfg["mortgage"], cfg["loan"]
     e6 = F27 + house + cash - mort - loan
     h6 = (mort + loan) / (F27 + house)
-    # 正二曝險比例:與 04_ETF分析 C12 同口徑(正二x2 ÷ 總曝險 B14)。
+    # 正二曝險比例:與 05_ETF分析 C12 同口徑(正二x2 ÷ 總曝險 B14)。
     # B14 = 原型 + 正二x2 + 現金 = (F27 - 正二) + 正二x2 + 現金 = F27 + 正二 + 現金
     lev_mv = cat.get('正二ETF', 0)
     lev_exp = (lev_mv * 2) / (F27 + lev_mv + cash) if (F27 + lev_mv + cash) else 0
@@ -3139,7 +3139,7 @@ def full_refresh(path_in, path_out, date_str):
 
     zin = zipfile.ZipFile(path_in)
     tabs = {t: _locate_sheet_part(zin, t) for t in (
-        "01_Dashboard", TARGET_TAB, "04_ETF分析", "05_個股分析", "08_投資路線圖",
+        "01_Dashboard", TARGET_TAB, "05_ETF分析", "06_個股分析",
         "10_AI建議", "13_加碼分析", "14_買點排行榜", "15_安全指數", "17_重複曝險",
         "18_投資規則檢查")}
     X = {p: zin.read(p).decode("utf-8") for p in tabs.values()}
@@ -3275,7 +3275,7 @@ def full_refresh(path_in, path_out, date_str):
     for i, t in enumerate(ai):
         setstr(p, f"B{18 + i}", t)
 
-    # 04_ETF分析
+    # 05_ETF分析
     # ⚠ 列11~14 的**公式一個字都不改**(Jimmy 手動維護);2026-11-02 起只補寫它們的快取 <v>。
     #   B11=SUM(B4:B9)-B6-B7(原型)  B12=(B6+B7)(正二,**未加倍**)  B13='12_設定'!B6(現金)
     #   B14=B11+B12*2+B13(總曝險,正二在這裡才乘 2)
@@ -3288,7 +3288,7 @@ def full_refresh(path_in, path_out, date_str):
     #   排程跑完當天讀到的是上次開檔的舊值——2026-11-02 我就因此報錯了曝險比例(拿到 10/30 的數字)。
     #   口徑完全照這幾條公式走,不另訂一套,所以 Excel 重算後值不會變(已驗證冪等)。
     #   注意別跟下面 01_Dashboard 的 C(p,"D11"/"D12"/"D13",...) 搞混,那是另一張分頁的同名儲存格。
-    p = tabs["04_ETF分析"]
+    p = tabs["05_ETF分析"]
     lev_ex = cat.get('正二ETF', 0) - N['00663L']['F']
     for rn, v in {"4": cat.get('高股息ETF', 0), "5": cat.get('市值ETF', 0), "6": lev_ex,
                   "7": N['00663L']['F'], "8": cat.get('其他ETF', 0),
@@ -3322,13 +3322,13 @@ def full_refresh(path_in, path_out, date_str):
         C(p, ref, v)
     _ratio = lambda xs: ":".join(f"{_xlround(x * 100):.0f}" for x in xs)
     C(p, "C14", _ratio(exp_r), True); C(p, "D14", _ratio(cost_r), True)
-    print(f"  ✓ 04_ETF分析 列11~14 快取:曝險 {_ratio(exp_r)}｜成本 {_ratio(cost_r)}")
+    print(f"  ✓ 05_ETF分析 列11~14 快取:曝險 {_ratio(exp_r)}｜成本 {_ratio(cost_r)}")
     X[p], _ed_last, _ed_n = _write_etf_detail(X[p], S, F27)
     if _ed_n:
-        print(f"  ✓ 04_ETF分析 持股明細:{_ed_n} 檔,列{ETF_DETAIL_START}~{_ed_last}")
+        print(f"  ✓ 05_ETF分析 持股明細:{_ed_n} 檔,列{ETF_DETAIL_START}~{_ed_last}")
 
-    # 05_個股分析(列4起 ↔ 02 個股與其後各列;F 欄為 shared 公式,逐列刷快取)
-    p = tabs["05_個股分析"]
+    # 06_個股分析(列4起 ↔ 02 個股與其後各列;F 欄為 shared 公式,逐列刷快取)
+    p = tabs["06_個股分析"]
     # ⚠ 原為 d['row'] >= 14（假設 03 的個股一定排在列14 之後）。2026-10-15 新增兩檔 ETF
     #   後該假設即失效：附加在尾端會被當成個股、插在前面則會把 ETF 擠進個股區段。
     #   改用類別判斷，與 03 的列順序完全脫鉤。
@@ -3344,13 +3344,7 @@ def full_refresh(path_in, path_out, date_str):
         if re.search(rf'<c r="G{r}"[^>]*?><f', X[p]):
             C(p, f"G{r}", STOCK_ADVICE[judge], True)
 
-    # 08_投資路線圖(C 欄靜態現況股數;D 欄目標為引用 12_設定 的公式,E 欄達成率)
-    p = tabs["08_投資路線圖"]
-    V(p, "C4", N['0050']['sh']); V(p, "C5", N['00662']['sh']); V(p, "C7", N['00631L']['sh'])
-    C(p, "D4", cfg["t0050"]); C(p, "D5", cfg["t00662"]); C(p, "D6", cfg["ttsmc"])
-    C(p, "E4", N['0050']['sh'] / cfg["t0050"])
-    C(p, "E5", N['00662']['sh'] / cfg["t00662"])
-    C(p, "E6", N['台積電']['sh'] / cfg["ttsmc"])
+    # (原 08_投資路線圖 已於 2026-12-04 依 Jimmy 指示刪除;三個目標股數仍由 18_投資規則檢查 使用)
 
     # 10_AI建議(理由文字)
     p = tabs["10_AI建議"]
@@ -3584,7 +3578,7 @@ def full_refresh(path_in, path_out, date_str):
 
     # 00_正二分析:由 TWSE 抓 00631L/00685L 收盤重建整張 sheetData
     lev2_part, lev2_xml = _refresh_lev2(zin)
-    # 06_阿良資產負債表:03 現值 + 12_設定 參數整張重建
+    # 07_阿良資產負債表:03 現值 + 12_設定 參數整張重建
     bal_part, bal_xml, bal = (_refresh_lev2bal(zin, wb, S, date_str) if LEV2BAL_ENABLED
                               else (None, None, None))
 
@@ -3844,7 +3838,7 @@ def sync(args):
     for i in range(3):
         str_cells[f"{'IJK'[i]}{HEADER_ROW}"] = date_headers[i]
     str_cells[f"L{HEADER_ROW}"] = f"{date_headers[3]}現價"
-    str_cells["A1"] = f"03_持股總表｜最新庫存(同步自 股價試算 {sheet_name})"
+    str_cells["A1"] = f"04_持股總表｜最新庫存(同步自 股價試算 {sheet_name})"
 
     # 16_資產歷史快照:市值=Σ股數×現價、成本=Σ股數×買進價(與 02 的 F27/E27 同口徑)
     # 房屋/負債/現金一律讀 12_設定(唯一事實來源)
@@ -3896,7 +3890,7 @@ def sync(args):
 
 
 # ========================= 全出清:整列刪除 =========================
-# 一檔股票賣光後,要從 03_持股總表/05_個股分析/13_加碼分析 整列刪除,並把全檔受影響的列號與
+# 一檔股票賣光後,要從 04_持股總表/06_個股分析/13_加碼分析 整列刪除,並把全檔受影響的列號與
 # 公式參照往上位移。2026-07-28(寶雅)起手工做過四次,2026-10-01(禾伸堂)正式抽成函式。
 # ⚠ 血淚經驗,改動前務必讀:
 #   1.「結構位移」(<row r=>/<c r=>/ref=/sqref=)與「公式文字位移」(<f>…</f>)必須分開做,
@@ -3996,7 +3990,7 @@ def _iter_sheet_names(zin):
 
 def main():
     import argparse
-    ap = argparse.ArgumentParser(description="同步股價試算最新分頁到 Wealth OS xlsm(03_持股總表)")
+    ap = argparse.ArgumentParser(description="同步股價試算最新分頁到 Wealth OS xlsm(04_持股總表)")
     sub = ap.add_subparsers(dest="cmd")
     up = sub.add_parser("update", help="預覽並更新")
     up.add_argument("--yes", action="store_true", help="不詢問直接寫入")
