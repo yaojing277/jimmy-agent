@@ -31,8 +31,10 @@ import datetime
 import re
 import sys
 
-from sheets_writer import get_service, SPREADSHEET_ID, SHEET_NAME
-from update_stock_price import ALIAS
+from sheets_writer import SPREADSHEET_ID, SHEET_NAME
+# 2026-12-08 起改走 update_stock_price.get_service():Service Account 為主、OAuth 備援
+# (原本借 sheets_writer 的純 OAuth,token 過期就卡住記帳流程第 3 步)
+from update_stock_price import ALIAS, get_service
 
 # 同一檔股票在「股票買賣紀錄」裡可能有多個名稱(代號/中文/舊名),快照又用第三種寫法。
 # 不統一就會把同一檔拆成兩堆、算出「股數不符」而誤判為紀錄不完整

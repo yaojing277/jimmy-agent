@@ -325,6 +325,9 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 - **只在本機跑、從未用過 SA 的腳本刻意不改**（`update_close_price.py`、`sheets_writer.py`、
   `sheet_value_guard.py`、`trade_entry_server.py`）——它們仍走 OAuth，所以「更新 K欄」這類
   **還是會撞到 token 過期**。那是刻意把改動範圍限制在「SA 權限已驗證過」的那批。
+  ⚠ `price_audit.py`／`rebuild_cost_basis.py` 原本 `from sheets_writer import get_service`，**等於偷偷走 OAuth**，
+  與上面「記帳六步全部走 SA」矛盾（2026-12-08 token 過期才現形）；已改為 `from update_stock_price import get_service`。
+  **新腳本取 Sheets 服務一律從 `update_stock_price` import，不要從 `sheets_writer`。**
 - ⚠ **坑：不可再拿「拿得到 SA」當成「在雲端」**。`drive_report_sync.py` 的 `create` 原以
   `if get_sa_creds()` 擋雲端（SA 沒有儲存空間、不能建新檔），本機一旦也拿得到 SA，
   **那道守衛會把只能在本機跑的 create 永久鎖死**。已改為 `get_sa_creds(allow_file=False)`

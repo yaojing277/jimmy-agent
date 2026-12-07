@@ -31,8 +31,10 @@ import sys
 import time
 import urllib.request
 
-from sheets_writer import get_service, SPREADSHEET_ID
-from update_stock_price import ALIAS
+from sheets_writer import SPREADSHEET_ID
+# 2026-12-08 起改走 update_stock_price.get_service():Service Account 為主、OAuth 備援
+# (原本借 sheets_writer 的純 OAuth,token 過期就卡住記帳流程第 1 步)
+from update_stock_price import ALIAS, get_service
 import twse_hist as T
 
 EPOCH = datetime.date(1899, 12, 30)
