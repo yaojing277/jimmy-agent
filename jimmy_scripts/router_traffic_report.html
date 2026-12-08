@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家用網路每日流量</title>
+<!-- 模板:router_traffic.py html 會把 /*__DATA__*/null 換成資料 JSON,產出 report.html -->
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-2: #f47230;
+  --warn: #fbb315; --critical: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
+  font: 14px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; padding: 24px; }
+.wrap { max-width: 1100px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+.stale { color: var(--critical); font-weight: 600; }
+.away { color: var(--text-primary); font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; }
+.tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.tile .k { color: var(--text-secondary); font-size: 13px; }
+.tile .v { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .d { color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.card { margin-bottom: 16px; }
+.card h2 { font-size: 15px; margin: 0; }
+.head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.legend { display: flex; gap: 16px; color: var(--text-secondary); font-size: 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.15); white-space: nowrap; display: none; z-index: 2;
+  font-variant-numeric: tabular-nums; }
+.tip b { display: block; margin-bottom: 4px; }
+.tip .row { display: flex; justify-content: space-between; gap: 16px; }
+.tip .row i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.tip .flag { color: var(--critical); margin-top: 4px; }
+.note { color: var(--text-secondary); font-size: 12px; margin-top: 8px; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: right; }
+th:first-child, td:first-child, td:last-child, th:last-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+.empty { color: var(--text-secondary); padding: 40px 0; text-align: center; }
+.banner { border: 1px solid var(--critical); color: var(--critical); border-radius: 12px; padding: 10px 14px; margin-top: 16px; font-weight: 600; }
+#monthCard { margin-top: 20px; }
+.mbig { font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mbig small { font-size: 16px; color: var(--text-secondary); font-weight: 400; }
+.meter { position: relative; height: 14px; background: var(--grid); border-radius: 7px; margin: 12px 0 22px; }
+.meter .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--series-1); }
+.meter .fill.warn { background: var(--warn); }
+.meter .fill.over { background: var(--critical); }
+.meter .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text-secondary); }
+.meter .mlab { position: absolute; top: 20px; transform: translateX(-50%); font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.mstat { color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <h1>家用網路每日流量</h1>
+  <div class="sub" id="meta"></div>
+  <div id="banner"></div>
+  <div class="card" id="monthCard"></div>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card">
+    <div class="head"><h2>每日流量（GB）</h2>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>下載</span><span><i style="background:var(--series-2)"></i>上傳</span></div></div>
+    <div class="chart" id="daily"></div>
+    <div class="note">⚠ 標記＝當天有重開機、計數器倒退或取樣缺口，數字可能偏低。滑鼠移到長條上看明細。</div>
+  </div>
+
+  <div class="card">
+    <div class="head"><h2>近 48 小時每小時流量（MB）</h2>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>下載</span><span><i style="background:var(--series-2)"></i>上傳</span></div></div>
+    <div class="chart" id="hourly"></div>
+    <div class="note">空白的小時＝那段沒有取樣（Mac 睡眠或關機）；那段流量會併進醒來後的第一個小時。</div>
+  </div>
+
+  <div class="card">
+    <details><summary>每月用量</summary><div id="mtable"></div></details>
+  </div>
+  <div class="card">
+    <details><summary>每日明細表</summary><div id="table"></div></details>
+  </div>
+</div></div>
+
+<script>
+var DATA = /*__DATA__*/null;
+var GiB = 1e9, MiB = 1e6;  // 顯示一律十進位(ISP 計量慣例),與 router_traffic.py 的 GB 常數一致
+
+function fmt(n, d) { return n.toLocaleString("zh-TW", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function human(b) { return b >= GiB ? fmt(b / GiB, 2) + " GB" : fmt(b / MiB, 1) + " MB"; }
+function el(tag, attrs, parent) {
+  var e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+// 只圓上端的長條路徑(資料端 4px 圓角,貼基線那端平的)
+function barPath(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h);
+  if (h <= 0) return "";
+  return "M" + x + "," + (y + h) + "V" + (y + r) + "Q" + x + "," + y + " " + (x + r) + "," + y +
+    "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h) + "Z";
+}
+function niceMax(v) {
+  if (v <= 0) return 1;
+  var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+
+function drawBars(host, items, unit, unitName, labelFn, tipTitleFn, labelEvery) {
+  host.innerHTML = "";
+  if (!items.length) { host.innerHTML = '<div class="empty">樣本還不夠，至少要兩次取樣才畫得出來。</div>'; return; }
+  var W = host.clientWidth || 800, H = 260, m = { t: 18, r: 8, b: 28, l: 44 };
+  var iw = W - m.l - m.r, ih = H - m.t - m.b;
+  var svg = el("svg", { viewBox: "0 0 " + W + " " + H, height: H, role: "img",
+    "aria-label": "流量長條圖" }, host);
+  var max = niceMax(Math.max.apply(null, items.map(function (d) { return (d.rx + d.tx) / unit; })));
+  for (var i = 0; i <= 4; i++) {
+    var v = max * i / 4, y = m.t + ih - ih * i / 4;
+    el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: i ? "var(--grid)" : "var(--axis)", "stroke-width": 1 }, svg);
+    var t = el("text", { x: m.l - 6, y: y + 4, "text-anchor": "end" }, svg);
+    t.textContent = fmt(v, max < 10 ? 1 : 0);
+  }
+  var unitT = el("text", { x: m.l - 6, y: m.t - 6, "text-anchor": "end" }, svg); unitT.textContent = unitName;
+  var step = iw / items.length, bw = Math.max(2, Math.min(36, step * 0.7)), gap = 2;
+  var tip = document.createElement("div"); tip.className = "tip"; host.appendChild(tip);
+  items.forEach(function (d, i) {
+    var cx = m.l + step * i + step / 2, x = cx - bw / 2;
+    var hRx = ih * (d.rx / unit) / max, hTx = ih * (d.tx / unit) / max;
+    var base = m.t + ih;
+    // 下載在下、上傳疊在上,兩段之間留 2px 底色間隙;最上面那段才圓角
+    var topIsTx = hTx > 0.5;
+    if (hRx > 0) el("path", { d: topIsTx ? "M" + x + "," + base + "h" + bw + "v" + (-hRx) + "h" + (-bw) + "Z"
+                                         : barPath(x, base - hRx, bw, hRx, 4), fill: "var(--series-1)" }, svg);
+    if (topIsTx) {
+      var yTx = base - hRx - (hRx > 0 ? gap : 0) - hTx;
+      el("path", { d: barPath(x, yTx, bw, hTx, 4), fill: "var(--series-2)" }, svg);
+    }
+    if (d.flags && d.flags.length) {
+      var ft = el("text", { x: cx, y: base - hRx - hTx - (hRx > 0 && topIsTx ? gap : 0) - 4, "text-anchor": "middle" }, svg);
+      ft.textContent = "⚠"; ft.style.fill = "var(--critical)";
+    }
+    if (i % labelEvery === 0 || i === items.length - 1) {
+      var lt = el("text", { x: cx, y: H - 8, "text-anchor": "middle" }, svg); lt.textContent = labelFn(d, i);
+    }
+    // 命中區＝整欄,比長條本身大
+    var hit = el("rect", { x: m.l + step * i, y: m.t, width: step, height: ih, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", function (ev) {
+      var r = host.getBoundingClientRect();
+      tip.innerHTML = "<b>" + tipTitleFn(d) + "</b>" +
+        '<div class="row"><span><i style="background:var(--series-1)"></i>下載</span><span>' + human(d.rx) + "</span></div>" +
+        '<div class="row"><span><i style="background:var(--series-2)"></i>上傳</span><span>' + human(d.tx) + "</span></div>" +
+        '<div class="row"><span>合計</span><span>' + human(d.rx + d.tx) + "</span></div>" +
+        '<div class="row"><span>取樣區間</span><span>' + d.n + "</span></div>" +
+        (d.flags && d.flags.length ? '<div class="flag">' + d.flags.join("、") + "</div>" : "");
+      tip.style.display = "block";
+      var tx = ev.clientX - r.left + 12, tw = tip.offsetWidth;
+      if (tx + tw > r.width) tx = ev.clientX - r.left - tw - 12;
+      tip.style.left = tx + "px"; tip.style.top = (ev.clientY - r.top - 10) + "px";
+    });
+    hit.addEventListener("mouseleave", function () { tip.style.display = "none"; });
+  });
+}
+
+var WD = "日一二三四五六";
+function render() {
+  if (!DATA) { document.getElementById("meta").textContent = "沒有資料。"; return; }
+  var last = DATA.last ? new Date(DATA.last) : null;
+  var ageMin = last ? (Date.now() - last) / 60000 : Infinity;
+  document.getElementById("meta").innerHTML =
+    "最後取樣 " + (DATA.last || "—").replace("T", " ") + "　·　共 " + DATA.samples + " 筆，自 " +
+    (DATA.first || "—").slice(0, 10) + " 起　·　每 5 分鐘自動更新" +
+    (DATA.presence && DATA.presence.home === false
+      ? '　<span class="away">⏸ 目前不在家用網路（自 ' + DATA.presence.since.replace("T", " ").slice(0, 16) + " 起，" + DATA.presence.reason +
+        "），暫停取樣；回家後第一筆會把這段期間家裡的流量一起補進來</span>"
+      : ageMin * 60 > DATA.gap_warn_s ? '　<span class="stale">⚠ 已 ' + Math.round(ageMin) + " 分鐘沒有新樣本，排程可能沒在跑</span>" : "");
+
+  // ── 本月用量 vs 上限 ──
+  var M = DATA.month, ban = [];
+  if (M && !M.line_ok) ban.push("⚠ 沒有 LINE 金鑰：用量到 " + M.alert_start_gb + " GB 時提醒送不出去（見 router_traffic.py 檔頭）");
+  if (M && M.error) ban.push("⚠ 上次提醒失敗（" + M.error_at.replace("T", " ") + "）：" + M.error + "　→ 下次取樣會重試");
+  document.getElementById("banner").innerHTML = ban.map(function (s) { return '<div class="banner">' + s + "</div>"; }).join("");
+  if (M) {
+    var used = M.used / GiB, cap = M.cap_gb, scale = Math.max(cap * 1.05, used * 1.02);
+    var pct = function (v) { return Math.min(100, v / scale * 100) + "%"; };
+    var cls = used >= cap ? "over" : used >= M.alert_start_gb ? "warn" : "";
+    var next = M.last_level != null ? M.last_level + M.alert_step_gb : M.alert_start_gb;
+    while (next <= used) next += M.alert_step_gb;
+    var cyc = M.cycle_start_day === 1 ? "自然月" : "每月 " + M.cycle_start_day + " 日起算";
+    document.getElementById("monthCard").innerHTML =
+      '<div class="head"><h2>本月用量（' + M.key + "，" + cyc + '）</h2><span class="mstat">上限 ' + cap + " GB</span></div>" +
+      '<div class="mbig">' + fmt(used, 1) + " <small>GB / " + cap + " GB（" + fmt(used / cap * 100, 0) + "%）" +
+      (used >= cap ? "　超出 " + fmt(used - cap, 1) + " GB" : "　剩 " + fmt(cap - used, 1) + " GB") + "</small></div>" +
+      '<div class="meter"><div class="fill ' + cls + '" style="width:' + pct(used) + '"></div>' +
+      '<div class="mark" style="left:' + pct(M.alert_start_gb) + '"></div><div class="mlab" style="left:' + pct(M.alert_start_gb) + '">' + M.alert_start_gb + " 提醒</div>" +
+      '<div class="mark" style="left:' + pct(cap) + '"></div><div class="mlab" style="left:' + pct(cap) + '">' + cap + " 上限</div></div>" +
+      '<div class="mstat">下一次 LINE 提醒：' + fmt(next, 0) + " GB" +
+      (M.last_level != null ? "　·　上次提醒 " + M.last_level + " GB（" + (M.sent_at || "").replace("T", " ") + "）" : "") +
+      (M.flags.length ? '　·　<span class="stale">' + M.flags.join("、") + "，實際用量可能更高</span>" : "") + "</div>";
+  }
+  var mrows = (DATA.monthly || []).slice().reverse().map(function (x) {
+    return "<tr><td>" + x.key + "</td><td>" + fmt(x.rx / GiB, 2) + "</td><td>" + fmt(x.tx / GiB, 2) + "</td><td>" +
+      fmt(x.adjust / GiB, 2) + "</td><td>" + fmt(x.used / GiB, 2) + "</td><td>" + (M ? fmt(x.used / GiB / M.cap_gb * 100, 0) + "%" : "") +
+      "</td><td>" + x.flags.join("、") + "</td></tr>";
+  }).join("");
+  document.getElementById("mtable").innerHTML =
+    "<table><thead><tr><th>月份</th><th>下載 GB</th><th>上傳 GB</th><th>補登 GB</th><th>合計 GB</th><th>占上限</th><th>備註</th></tr></thead><tbody>" +
+    mrows + "</tbody></table>";
+
+  var d = DATA.daily, today = d[d.length - 1], yday = d[d.length - 2];
+  var full = d.slice(d[0] && d[0].key === (DATA.first || "").slice(0, 10) ? 1 : 0, -1).slice(-7);  // 排除首日與今天(非整天)
+  var avg = full.length ? full.reduce(function (s, x) { return s + x.rx + x.tx; }, 0) / full.length : null;
+  function tile(k, b, detail) {
+    return '<div class="tile"><div class="k">' + k + '</div><div class="v">' + (b == null ? "—" : human(b)) +
+      '</div><div class="d">' + (detail || "") + "</div></div>";
+  }
+  document.getElementById("tiles").innerHTML =
+    tile("今天（到目前）", today && today.rx + today.tx, today ? "下載 " + human(today.rx) + "・上傳 " + human(today.tx) : "") +
+    tile("昨天", yday && yday.rx + yday.tx, yday ? "下載 " + human(yday.rx) + "・上傳 " + human(yday.tx) + (yday.flags.length ? "　⚠" : "") : "還沒有整天資料") +
+    tile("近 7 個整天日均", avg, full.length ? "以 " + full.length + " 天計（不含首日與今天）" : "要累積至少一個整天");
+
+  var dailyEvery = Math.ceil(d.length / 12);
+  drawBars(document.getElementById("daily"), d, GiB, "GB",
+    function (x) { return x.key.slice(5).replace("-", "/"); },
+    function (x) { var dt = new Date(x.key + "T00:00:00"); return x.key + "（" + WD[dt.getDay()] + "）"; }, dailyEvery);
+  drawBars(document.getElementById("hourly"), DATA.hourly, MiB, "MB",
+    function (x) { var h = x.key.slice(11, 13); return h === "00" ? x.key.slice(5, 10).replace("-", "/") : h + "時"; },
+    function (x) { return x.key.slice(0, 10) + " " + x.key.slice(11, 13) + ":00–" + x.key.slice(11, 13) + ":59"; }, 6);
+
+  var rows = d.slice().reverse().map(function (x) {
+    return "<tr><td>" + x.key + "</td><td>" + fmt(x.rx / GiB, 3) + "</td><td>" + fmt(x.tx / GiB, 3) + "</td><td>" +
+      fmt((x.rx + x.tx) / GiB, 3) + "</td><td>" + x.n + "</td><td>" + x.flags.join("、") + "</td></tr>";
+  }).join("");
+  document.getElementById("table").innerHTML =
+    "<table><thead><tr><th>日期</th><th>下載 GB</th><th>上傳 GB</th><th>合計 GB</th><th>區間</th><th>備註</th></tr></thead><tbody>" +
+    rows + "</tbody></table>";
+}
+render();
+var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(render, 150); });
+setTimeout(function () { location.reload(); }, 5 * 60 * 1000);
+</script>
+</body>
+</html>

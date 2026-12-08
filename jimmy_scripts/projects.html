@@ -1011,6 +1011,14 @@
       <tbody>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-09</td>
+          <td>📶 <b>新增 <code>router_traffic.py</code>：家用網路每日／每月流量統計＋月上限 LINE 提醒</b>。<br>
+          家用路由器（Hitron）有一支<b>免登入</b>的狀態 JSON，內含 WAN 上下行累計位元組；本機 launchd 每 5 分鐘取樣，以相鄰兩筆差值累加成每日／每月流量，產生自足的圖表網頁（每日長條、近 48 小時每小時、本月用量進度條），<b>只存本機、不發佈</b>。月用量到上限的 95% 起推 LINE，之後每多 1 GB 再推一則；<b>推播成功才登記</b>，失敗下次取樣重試。<br>
+          ⚠ 計數器是「開機以來累計」：重開機以 <b>uptime 變小</b>判定（不用「累計值變小」——那也可能是 32 位元計數器繞回），兩種情況分開標示「可能少算」，不猜漏掉的量。<br>
+          ⚠ <b>只在連家用網路時取樣</b>：新版 macOS 把 Wi-Fi 名稱遮成 <code>&lt;redacted&gt;</code>（launchd 下同樣讀不到），改認<b>路由器本身</b>（序號＋閘道 MAC，只存本機設定檔、不進版控）；別處的同網段路由器、沒網路都安靜暫停，<b>在家卻抓不到才算失敗</b>。<br>
+          ✅ 重開機／計數器倒退／取樣缺口、門檻跨級／推播失敗重試／跨月歸零、在家判斷九種情境皆以模擬資料逐一驗證；LINE 實推成功。同場建立本機 <code>line_secrets.json</code>（YouTube 摘要推播的待辦一併解除）並備份到私人 repo</td>
+        </tr>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-09</td>
           <td>⌨️ <b>Karabiner：故障鍵盤停用單一按鍵＋背景服務靜默失效</b>。Targus 摺疊藍牙鍵盤的 0 鍵故障會一直按住，以 <code>device_if</code>（VID 0x04E8／PID 0x7021）把 0 改成 <code>vk_none</code>，只限這把鍵盤、其他鍵盤的 0 不受影響，實測有效。<br>
           踩坑：加規則時發現 Karabiner 的 root 背景服務（<code>Karabiner-Core-Service</code>／<code>VirtualHIDDevice-Daemon</code>）被系統停用，<b>所有規則（含 DFM80 那條）都沒作用、也不報錯</b>，只有使用者日誌一直印 <code>XPC connection invalidated</code>；到「系統設定 → 登入項目與延伸功能」允許背景執行後恢復。規則失效時先跑 <code>launchctl print system | grep pqrs</code>。<br>
           備份：<code>karabiner_dfm80.json</code> 改名 <code>karabiner_rules.json</code>、由現行設定匯出全部規則，推上 <code>mouse-side-key</code> repo；Drive zip 快照改用 OAuth <code>files().update</code> <b>就地覆蓋</b>（檔案 ID 不變，不再每次多一個同名檔），舊的重複檔已清除</td>

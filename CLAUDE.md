@@ -296,6 +296,23 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 
 `HelloWorld`（C#/.NET 練習專案；`HelloMaui` 已於 2026-10-06 由 Jimmy 刪除）、`BetterDisplay`（macOS 工具安裝檔）（`AudioTabHighlighter` Safari 擴充已於 2026-10-06 停止開發並移出版控）——彼此獨立、非主線自動化工作，不互相依賴。
 
+`router_traffic.py`（2026-12-09）：**家用網路每日／每月流量統計＋月上限 LINE 提醒**。
+家用路由器（Hitron）的 `/data/getSysInfo.asp` **免登入**回 JSON，`WRecPkt`／`WSendPkt` 是 WAN 收／送的**開機以來累計值**
+（`"352.10M Bytes"` 這種字串，不認得的單位一律 exit 1、不記成 0）。launchd（`com.jimmy.routertraffic.plist`，每 5 分鐘＋`RunAtLoad`）
+取樣後以相鄰差值累加，順帶重產圖表網頁 `report.html` 並檢查月門檻。指令：`sample`／`daily`／`monthly`／`status`／`html`／`alert --dry-run`／`test-line`／`set-home`。
+- **跟 wealth-sync 一樣必須裝到 `~/Library/Application Support/router-traffic/`**（TCC 擋 `~/Downloads`）；樣本、`config.json`、
+  `alert_state.json`、`presence.json`、`line_secrets.json`（主檔在 `jimmy_scripts/`，複製一份過去）都放那裡、不進版控。
+  改完 `router_traffic.py` 或 `router_traffic_report.html` 要重跑 plist 檔頭的安裝指令。
+- **月上限**：`config.json` 的 `monthly_cap_gb`（100）／`alert_start_gb`（95）／`alert_step_gb`（1）／`cycle_start_day`（1＝自然月）／
+  `adjust_gb`（某月取樣前已用量，從 ISP 補）。到 95 推一則、之後每跨 1 GB 再推，**推播成功才登記**、失敗下次取樣重試；一次跨多級只推一則。
+  GB 一律 **10⁹**（ISP 慣例，比 1024³ 早觸發＝偏安全）；路由器字串的「M」仍以 1024² 解析（無從外部驗證）。
+- ⚠ **重開機以「uptime 變小」判定，不是「累計值變小」**：後者也可能是 32 位元計數器繞回（尚未實測到 4 GB）。兩種都只計新累計值並標「可能少算」——繞回前的量不猜。
+- ⚠ **只在家用網路取樣**：macOS 把 Wi-Fi 名稱遮成 `<redacted>`（`networksetup`／`ipconfig getsummary`／`system_profiler` 皆然，launchd 下同），
+  改認**路由器本身**：回應的序號要在 `config.json` 的 `home_routers`（`set-home` 登記，序號＋LAN MAC，**刻意不寫在本檔**）。
+  別台路由器／閘道 MAC 不符／沒有預設路由 → 安靜暫停（只在切換時記一行日誌）；**閘道是自家路由器卻抓不到 → exit 1**；沒登記任何家用路由器 → exit 1。
+  離家期間家裡其他裝置的流量不會漏（回家第一筆差值涵蓋），除非期間路由器重開。
+- 日誌 `~/Library/Logs/router_traffic.log`；網頁頂端會顯示「暫停取樣（不在家）」、「沒有 LINE 金鑰」、「上次提醒失敗」三種狀態。
+
 `tv_cast.py`（2026-11-27）：以 DLNA 控制區網的 BenQ 智慧電視（推圖片／影片、播放控制、音量），
 電視 IP 不寫死、預設 SSDP 搜尋（可 `--host`／`TV_HOST`）。⚠ 成功判準是**電視有沒有來抓檔**，不是 SOAP 200。
 ⚠ 播放中換網址會回 `Transport locked`，須先 Stop、等狀態離開 PLAYING 再設。開關機／切訊號源 DLNA 做不到（需開 ADB）。
@@ -741,7 +758,6 @@ Drive zip 快照以 OAuth `files().update` 就地覆蓋（ID 不變；Drive 連�
 | ⏳ | **複委託併入 `16_資產歷史`／`05_ETF分析`** | 2026-10-12 Jimmy 選擇先獨立追蹤；併入須一併調整 `05` 列10~14 的手動公式 |
 | ⏳ | 45 列**手續費只能以公式推算**、1 列缺日期（國泰台灣 列491） | 等對帳單／截圖 |
 | ⏳ | **4 檔無法校正成本**（`0050`／`TSMC`／`凱基金`／`00934`） | 買賣紀錄早期不全——**刻意不動** |
-| ⏳ | 本機建 `jimmy_scripts/line_secrets.json`（`{"LINE_TOKEN":"...","LINE_USER_ID":"..."}`，與 GitHub Secrets 同組值） | 啟用 YouTube 摘要的 LINE 推播 |
 | ⏳ | 跌幅分布查詢**加入上櫃**（櫃買中心全市場行情） | 下一步 |
 | ⏳ | ETF 報酬比較**包成一鍵 script** | 下一步 |
 | ⏳ | `sheets_writer.py` 欄位對照已過時 | 待更新 |
@@ -751,6 +767,11 @@ Drive zip 快照以 OAuth `files().update` 就地覆蓋（ID 不變；Drive 連�
 > ⚠ **本節刻意不記當下的績效數字**——它們每天都在變，寫進來就會被引用成過期結論。
 > 要看績效去跑月損益表或讀分頁。只有**不隨時間改變的結論**才留在這裡。
 
+- [2026-12-09] **家用網路流量統計＋月上限 LINE 提醒**（v1.0 完成）：機制與坑見「其他獨立小專案」的 `router_traffic.py`。
+  - ⚠ **LINE 金鑰只能從 LINE Developers 後台取**（GitHub Secrets 寫入後讀不回）：JimmyLineBot → Messaging API 分頁最下方
+    Channel access token（**只複製，不可按 Reissue**——舊 token 立即失效，雲端每日通知全停）；User ID 在 Basic settings 最下方。
+  - 本機主檔 `jimmy_scripts/line_secrets.json`，已由 `backup_private.sh --push` 備份到私人 `dotfiles`。
+  - **待驗**：真實的 4 GB 計數器繞回與路由器重開機尚未遇到；12 月 1～8 日未取樣，該月可用 `adjust_gb` 補。
 - [2026-10-11] **績效衡量三件套：配息認列＋TWR／MWR＋月損益表**（已完成）
   - 口徑與坑已寫進「配息認列與報酬率」，此處只留不會過期的結論：
   - **上行捕捉 105%、下行捕捉 109%**（漲跟不上、跌跌更多），月 Beta 0.99、相關 0.912。
@@ -823,7 +844,7 @@ Drive zip 快照以 OAuth `files().update` 就地覆蓋（ID 不變；Drive 連�
   - 線上 https://yaojing277.github.io/yt-summaries/ ；`deploy_yt_summaries.sh` 一鍵部署。
   - **首次使用需先讓 claude CLI `/login` 一次**；OAuth **會過期**（`OAuth session expired`），
     失效時需本人重新登入，期間可由 Claude 讀 `.yt_transcript_cache/` 的逐字稿自行撰寫摘要再產頁。
-  - 三類外部錯誤與節流瓶頸見「其他」。**待辦**：本機建 `line_secrets.json` 啟用 LINE 推播。
+  - 三類外部錯誤與節流瓶頸見「其他」。本機 `line_secrets.json` 已於 2026-12-09 建立（並備份到 `dotfiles`），LINE 推播可用。
   - 說「**摘要這部**」＋網址即可；細節見 memory（[[feedback-yt-summary-trigger]]）。
 
 - [2026-07-08] **MouseSideKey 保存與升格**（已完成）：私人 repo `yaojing277/mouse-side-key`

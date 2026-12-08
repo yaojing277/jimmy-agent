@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  com.jimmy.routertraffic — 每 5 分鐘取樣一次路由器 WAN 累計流量(router_traffic.py sample)
+
+  這份是版控母本,實際生效的是 ~/Library/LaunchAgents/ 下的副本。
+  ⚠ 腳本必須安裝到 ~/Library/Application Support/router-traffic/(launchd 讀不到 ~/Downloads)。
+
+  安裝(改完 plist 或 router_traffic.py 都要重跑):
+    mkdir -p ~/Library/LaunchAgents "$HOME/Library/Application Support/router-traffic"
+    cp jimmy_scripts/router_traffic.py jimmy_scripts/router_traffic_report.html "$HOME/Library/Application Support/router-traffic/"
+    cp jimmy_scripts/com.jimmy.routertraffic.plist ~/Library/LaunchAgents/
+    launchctl bootout  gui/$(id -u)/com.jimmy.routertraffic 2>/dev/null
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jimmy.routertraffic.plist
+  看報表:
+    python3 "$HOME/Library/Application Support/router-traffic/router_traffic.py" daily
+  看圖表(每次取樣後自動重產,頁面每 5 分鐘自動重新整理):
+    open "$HOME/Library/Application Support/router-traffic/report.html"
+  卸載:
+    launchctl bootout gui/$(id -u)/com.jimmy.routertraffic
+    rm ~/Library/LaunchAgents/com.jimmy.routertraffic.plist
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.jimmy.routertraffic</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>/Users/jimmy/Library/Application Support/router-traffic/router_traffic.py</string>
+        <string>sample</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>300</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/jimmy/Library/Logs/router_traffic.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/jimmy/Library/Logs/router_traffic.log</string>
+</dict>
+</plist>
