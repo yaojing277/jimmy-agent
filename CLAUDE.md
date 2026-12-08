@@ -306,7 +306,7 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 `MouseSideKey`（Hammerspoon lua，滑鼠側鍵視窗管理）已升格獨立專案：`jimmy_scripts/MouseSideKey/` 本身是 git repo，
 推送至私人 repo `yaojing277/mouse-side-key`（remote 內嵌 PAT，與 stock-notify 同組）；另有 Google Drive zip 快照。
 重裝＝clone → 雙擊 `install.command`；細節見 memory（[[reference-mousesidekey-backup]]）。
-Karabiner 規則（DFM80 前側鍵 ↑→←、Targus 摺疊鍵盤停用故障的 0 鍵，皆依裝置 ID）備份在該 repo 的 `karabiner_rules.json`。
+Karabiner 規則（DFM80 前側鍵 ↑→←、Targus 摺疊鍵盤停用故障的 0 鍵並以**右 ⌘ 單按代打 0**——該鍵盤 Option 位置的鍵實際送 ⌘，皆依裝置 ID）備份在該 repo 的 `karabiner_rules.json`。
 ⚠ **Karabiner 規則全部失效時先查背景服務**（`launchctl print system | grep pqrs` 看到 `disabled`）——
 2026-12-09 實測服務被系統停用時所有規則靜默失效、不報錯，要到「系統設定 → 登入項目與延伸功能」允許背景執行。
 Drive zip 快照以 OAuth `files().update` 就地覆蓋（ID 不變；Drive 連接器只能新建、會產生同名檔）。
