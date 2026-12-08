@@ -1,0 +1,23 @@
+{
+    "settings.profiles.add": {
+        "en": "Add new profile"
+        ,"ja": "新しいプロファイルを追加"
+        ,"ru": "Добавить новый профиль"
+        ,"zh-Hans": "添加新配置方案"
+        ,"zh-Hant": "新增新設定檔"
+    },
+    "settings.profiles.name": {
+        "en": "Profile name:"
+        ,"ja": "プロファイル名:"
+        ,"ru": "Название профиля:"
+        ,"zh-Hans": "配置方案名称："
+        ,"zh-Hant": "設定檔名稱："
+    },
+    "settings.profiles.name_placeholder": {
+        "en": "Profile name"
+        ,"ja": "プロファイル名"
+        ,"ru": "Название профиля"
+        ,"zh-Hans": "配置方案名称"
+        ,"zh-Hant": "設定檔名稱"
+    }
+}

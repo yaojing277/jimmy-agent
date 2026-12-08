@@ -1,0 +1,30 @@
+{
+    "settings.virtual_keyboard.disable_caps_lock_delay": {
+        "en": "Disable Caps Lock delay"
+        ,"ja": "Caps Lock の遅延を無効にする"
+        ,"ru": "Отключить задержку Caps Lock"
+        ,"zh-Hans": "禁用 Caps Lock 延迟"
+        ,"zh-Hant": "停用 Caps Lock 延遲"
+    },
+    "settings.virtual_keyboard.keyboard_type_v2": {
+        "en": "Keyboard type"
+        ,"ja": "キーボードの種類"
+        ,"ru": "Тип клавиатуры"
+        ,"zh-Hans": "键盘类型"
+        ,"zh-Hant": "鍵盤型別"
+    },
+    "settings.virtual_keyboard.mouse_key": {
+        "en": "Mouse key"
+        ,"ja": "マウスキー"
+        ,"ru": "Клавиша мыши"
+        ,"zh-Hans": "鼠标键"
+        ,"zh-Hant": "滑鼠鍵"
+    },
+    "settings.virtual_keyboard.mouse_key_xy_scale": {
+        "en": "Cursor speed:"
+        ,"ja": "カーソル速度:"
+        ,"ru": "Скорость перемещения курсора:"
+        ,"zh-Hans": "鼠标指针移动速度："
+        ,"zh-Hant": "滑鼠指標移動速度："
+    }
+}

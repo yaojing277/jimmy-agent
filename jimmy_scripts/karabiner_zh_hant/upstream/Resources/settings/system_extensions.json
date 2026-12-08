@@ -1,0 +1,16 @@
+{
+    "settings.system_extensions.logs": {
+        "en": "macOS log messages"
+        ,"ja": "macOSのログメッセージ"
+        ,"ru": "Сообщения журнала macOS"
+        ,"zh-Hans": "macOS 日志消息"
+        ,"zh-Hant": "macOS 記錄訊息"
+    },
+    "settings.system_extensions.states": {
+        "en": "System extension states"
+        ,"ja": "システム拡張の状態"
+        ,"ru": "Состояния системных расширений"
+        ,"zh-Hans": "系统扩展状态"
+        ,"zh-Hant": "系統延伸功能狀態"
+    }
+}

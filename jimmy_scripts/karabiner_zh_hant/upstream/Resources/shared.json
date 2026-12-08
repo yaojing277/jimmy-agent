@@ -1,0 +1,184 @@
+{
+    "shared.action.add_item": {
+        "en": "Add item"
+        ,"ja": "項目を追加"
+        ,"ru": "Добавить элемент"
+        ,"zh-Hans": "添加项目"
+        ,"zh-Hant": "新增項目"
+    },
+    "shared.action.cancel": {
+        "en": "Cancel"
+        ,"ja": "キャンセル"
+        ,"ru": "Отмена"
+        ,"zh-Hans": "取消"
+        ,"zh-Hant": "取消"
+    },
+    "shared.action.clear": {
+        "en": "Clear"
+        ,"ja": "消去"
+        ,"ru": "Очистить"
+        ,"zh-Hans": "清除"
+        ,"zh-Hant": "清除"
+    },
+    "shared.action.copy_to_pasteboard": {
+        "en": "Copy to pasteboard"
+        ,"ja": "クリップボードにコピー"
+        ,"ru": "Копировать в буфер обмена"
+        ,"zh-Hans": "复制到剪贴板"
+        ,"zh-Hant": "複製到剪貼簿"
+    },
+    "shared.action.dismiss": {
+        "en": "Dismiss"
+        ,"ja": "閉じる"
+        ,"ru": "Закрыть"
+        ,"zh-Hans": "关闭"
+        ,"zh-Hant": "關閉"
+    },
+    "shared.action.duplicate": {
+        "en": "Duplicate"
+        ,"ja": "複製"
+        ,"ru": "Дублировать"
+        ,"zh-Hans": "创建副本"
+        ,"zh-Hant": "建立副本"
+    },
+    "shared.action.edit": {
+        "en": "Edit"
+        ,"ja": "編集"
+        ,"ru": "Изменить"
+        ,"zh-Hans": "编辑"
+        ,"zh-Hant": "編輯"
+    },
+    "shared.action.enable": {
+        "en": "Enable"
+        ,"ja": "有効にする"
+        ,"ru": "Включить"
+        ,"zh-Hans": "启用"
+        ,"zh-Hant": "啟用"
+    },
+    "shared.action.enable_all": {
+        "en": "Enable All"
+        ,"ja": "すべて有効にする"
+        ,"ru": "Включить все"
+        ,"zh-Hans": "全部启用"
+        ,"zh-Hant": "全部啟用"
+    },
+    "shared.action.import": {
+        "en": "Import"
+        ,"ja": "取り込む"
+        ,"ru": "Импортировать"
+        ,"zh-Hans": "导入"
+        ,"zh-Hant": "匯入"
+    },
+    "shared.action.refresh": {
+        "en": "Refresh"
+        ,"ja": "更新"
+        ,"ru": "Обновить"
+        ,"zh-Hans": "刷新"
+        ,"zh-Hant": "重新整理"
+    },
+    "shared.action.rename": {
+        "en": "Rename"
+        ,"ja": "名前を変更"
+        ,"ru": "Переименовать"
+        ,"zh-Hans": "重命名"
+        ,"zh-Hant": "重新命名"
+    },
+    "shared.action.save": {
+        "en": "Save"
+        ,"ja": "保存"
+        ,"ru": "Сохранить"
+        ,"zh-Hans": "保存"
+        ,"zh-Hant": "儲存"
+    },
+    "shared.find": {
+        "en": "Find"
+        ,"ja": "検索"
+        ,"ru": "Найти"
+        ,"zh-Hans": "查找"
+        ,"zh-Hant": "查詢"
+    },
+    "shared.find.next": {
+        "en": "Find Next"
+        ,"ja": "次を検索"
+        ,"ru": "Найти следующее"
+        ,"zh-Hans": "查找下一个"
+        ,"zh-Hant": "查詢下一個"
+    },
+    "shared.find.previous": {
+        "en": "Find Previous"
+        ,"ja": "前を検索"
+        ,"ru": "Найти предыдущее"
+        ,"zh-Hans": "查找上一个"
+        ,"zh-Hant": "查詢上一個"
+    },
+    "shared.find.show": {
+        "en": "Find…"
+        ,"ja": "検索…"
+        ,"ru": "Найти…"
+        ,"zh-Hans": "查找…"
+        ,"zh-Hant": "查詢…"
+    },
+    "shared.language.auto": {
+        "en": "Auto"
+        ,"ja": "自動"
+        ,"ru": "Авто"
+        ,"zh-Hans": "跟随系统"
+        ,"zh-Hant": "跟隨系統"
+    },
+    "shared.language.title": {
+        "en": "Language"
+        ,"ja": "言語"
+        ,"ru": "Язык"
+        ,"zh-Hans": "语言"
+        ,"zh-Hant": "語言"
+    },
+    "shared.section.advanced": {
+        "en": "Advanced"
+        ,"ja": "詳細"
+        ,"ru": "Дополнительно"
+        ,"zh-Hans": "高级"
+        ,"zh-Hant": "進階"
+    },
+    "shared.status.loading": {
+        "en": "Loading..."
+        ,"ja": "読み込み中…"
+        ,"ru": "Загрузка..."
+        ,"zh-Hans": "正在加载…"
+        ,"zh-Hant": "正在載入…"
+    },
+    "shared.system_settings.opening": {
+        "en": "Opening System Settings"
+        ,"ja": "システム設定を開いています"
+        ,"ru": "Открытие системных настроек"
+        ,"zh-Hans": "正在打开系统设置"
+        ,"zh-Hant": "正在開啟系統設定"
+    },
+    "shared.validation.number_range": {
+        "en": "must be between {lower} and {upper}"
+        ,"ja": "{lower}から{upper}の範囲で入力してください"
+        ,"ru": "должно быть в диапазоне от {lower} до {upper}"
+        ,"zh-Hans": "必须介于 {lower} 和 {upper} 之间"
+        ,"zh-Hant": "必須介於 {lower} 和 {upper} 之間"
+    },
+    "shared.value.off": {
+        "en": "Off"
+        ,"ja": "無効"
+        ,"ru": "Выкл."
+        ,"zh-Hans": "关"
+        ,"zh-Hant": "關"
+    },
+    "shared.value.on": {
+        "en": "On"
+        ,"ja": "有効"
+        ,"ru": "Вкл."
+        ,"zh-Hans": "开"
+        ,"zh-Hant": "開"
+    },
+    "shared.value.unknown": {
+        "en": "Unknown"
+        ,"ja": "不明"
+        ,"ru": "Неизвестно"
+        ,"zh-Hans": "未知"
+        ,"zh-Hant": "未知"
+    }
+}

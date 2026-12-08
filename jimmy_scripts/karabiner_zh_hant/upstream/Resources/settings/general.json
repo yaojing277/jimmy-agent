@@ -1,0 +1,100 @@
+{
+    "settings.general.action.title": {
+        "en": "Action"
+        ,"ja": "操作"
+        ,"ru": "Действие"
+        ,"zh-Hans": "操作"
+        ,"zh-Hant": "操作"
+    },
+    "settings.general.defaults.value": {
+        "en": "(Default: {value})"
+        ,"ja": "（デフォルト: {value}）"
+        ,"ru": "(По умолчанию: {value})"
+        ,"zh-Hans": "（默认值：{value}）"
+        ,"zh-Hant": "（預設值：{value}）"
+    },
+    "settings.general.modifier_mappings.reset_hint": {
+        "en": [
+            "macOS also remaps modifier keys. ",
+            "It's recommended to restore defaults and configure them via Karabiner-Elements.\n\n",
+            "You can reset the macOS setting by following steps:\n",
+            "1. Open System Settings and go to Keyboard Shortcuts… > Modifier Keys.\n",
+            "2. Choose Karabiner DriverKit VirtualHIDKeyboard.\n",
+            "3. Click the Restore Defaults button."
+        ]
+        ,"ja": [
+            "macOS側でも修飾キーが変更されています。",
+            "デフォルトに戻し、Karabiner-Elementsで設定することをおすすめします。\n\n",
+            "次の手順でmacOSの設定をリセットできます:\n",
+            "1. システム設定を開き、キーボードショートカット… > 修飾キーに進みます。\n",
+            "2. Karabiner DriverKit VirtualHIDKeyboardを選択します。\n",
+            "3.「デフォルトに戻す」をクリックします。"
+        ]
+        ,"ru": [
+            "macOS также переназначает клавиши-модификаторы. ",
+            "Рекомендуется восстановить настройки по умолчанию, а затем настроить их через Karabiner-Elements.\n\n",
+            "Сбросить настройку macOS можно следующим образом:\n",
+            "1. Откройте «Системные настройки» и перейдите в раздел «Клавиатура» > «Сочетания клавиш…» > «Клавиши-модификаторы».\n",
+            "2. Выберите Karabiner DriverKit VirtualHIDKeyboard.\n",
+            "3. Нажмите кнопку «Восстановить значения по умолчанию»."
+        ]
+        ,"zh-Hans": [
+            "macOS 也可以修改修饰键映射。",
+            "建议先恢复默认值，再通过 Karabiner-Elements 进行配置。\n\n",
+            "可按以下步骤重置 macOS 设置：\n",
+            "1. 打开“系统设置”，前往“键盘” > “键盘快捷键…” > “修饰键”。\n",
+            "2. 选择“Karabiner DriverKit VirtualHIDKeyboard”。\n",
+            "3. 点击“恢复默认”按钮。"
+        ]
+        ,"zh-Hant": [
+            "macOS 也可以修改修飾鍵對應。",
+            "建議先回復預設值，再透過 Karabiner-Elements 進行設定。\n\n",
+            "可按以下步驟重置 macOS 設定：\n",
+            "1. 開啟「系統設定」，前往「鍵盤」 > 「鍵盤快捷鍵…」 > 「修飾鍵」。\n",
+            "2. 選擇「Karabiner DriverKit VirtualHIDKeyboard」。\n",
+            "3. 按一下「回復預設值」按鈕。"
+        ]
+    },
+    "settings.general.save.failed": {
+        "en": "Save failed:\n{error}"
+        ,"ja": "保存に失敗しました:\n{error}"
+        ,"ru": "Не удалось сохранить:\n{error}"
+        ,"zh-Hans": "保存失败：\n{error}"
+        ,"zh-Hant": "儲存失敗：\n{error}"
+    },
+    "settings.general.shared.reorder_hint": {
+        "en": "Drag this icon to reorder the list"
+        ,"ja": "アイコンをドラッグしてリストを並べ替えられます"
+        ,"ru": "Перетащите этот значок, чтобы изменить порядок элементов списка"
+        ,"zh-Hans": "拖动此图标可调整列表顺序"
+        ,"zh-Hant": "拖移此圖示可調整清單順序"
+    },
+    "settings.general.units.milliseconds": {
+        "en": "milliseconds"
+        ,"ja": "ミリ秒"
+        ,"ru": "Миллисекунды"
+        ,"zh-Hans": "毫秒"
+        ,"zh-Hant": "毫秒"
+    },
+    "settings.general.units.percent": {
+        "en": "%"
+        ,"ja": "%"
+        ,"ru": "%"
+        ,"zh-Hans": "%"
+        ,"zh-Hant": "%"
+    },
+    "settings.general.units.points": {
+        "en": "pt"
+        ,"ja": "pt"
+        ,"ru": "pt"
+        ,"zh-Hans": "pt"
+        ,"zh-Hant": "pt"
+    },
+    "settings.general.window.title": {
+        "en": "Karabiner-Elements Settings"
+        ,"ja": "Karabiner-Elementsの設定"
+        ,"ru": "Настройки Karabiner-Elements"
+        ,"zh-Hans": "Karabiner-Elements 设置"
+        ,"zh-Hant": "Karabiner-Elements 設定"
+    }
+}
