@@ -304,7 +304,7 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
   `alert_state.json`、`presence.json`、`line_secrets.json`（主檔在 `jimmy_scripts/`，複製一份過去）都放那裡、不進版控。
   改完 `router_traffic.py` 或 `router_traffic_report.html` 要重跑 plist 檔頭的安裝指令。
 - **月上限**：`config.json` 的 `monthly_cap_gb`（100）／`alert_start_gb`（95）／`alert_step_gb`（1）／`cycle_start_day`（1＝自然月）／
-  `adjust_gb`（某月取樣前已用量，從 ISP 補）。到 95 推一則、之後每跨 1 GB 再推，**推播成功才登記**、失敗下次取樣重試；一次跨多級只推一則。
+  `adjust_gb`（某月取樣前已用量，從 ISP 補）／`alert_start_by_month`（只改某月的提醒起點，例 `{"2026-12": 85}`；沒列的月份自動回到 `alert_start_gb`，**不必月初再改回來**）。到 95 推一則、之後每跨 1 GB 再推，**推播成功才登記**、失敗下次取樣重試；一次跨多級只推一則。
   GB 一律 **10⁹**（ISP 慣例，比 1024³ 早觸發＝偏安全）；路由器字串的「M」仍以 1024² 解析（無從外部驗證）。
 - ⚠ **重開機以「uptime 變小」判定，不是「累計值變小」**：後者也可能是 32 位元計數器繞回（尚未實測到 4 GB）。兩種都只計新累計值並標「可能少算」——繞回前的量不猜。
 - ⚠ **只在家用網路取樣**：macOS 把 Wi-Fi 名稱遮成 `<redacted>`（`networksetup`／`ipconfig getsummary`／`system_profiler` 皆然，launchd 下同），

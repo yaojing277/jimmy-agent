@@ -28,7 +28,8 @@ router_traffic.py — 家用路由器(Hitron)每日 WAN 流量統計
 每月上限與提醒(config.json,放 DATA_DIR;缺檔用預設值):
   {"monthly_cap_gb": 100, "alert_start_gb": 95, "alert_step_gb": 1,
    "cycle_start_day": 1,                 # 計費週期起始日(1=自然月)
-   "adjust_gb": {"2026-12": 0}}          # 某月取樣開始前已用的量(看 ISP 帳單/App 補)
+   "adjust_gb": {"2026-12": 0},          # 某月取樣開始前已用的量(看 ISP 帳單/App 補)
+   "alert_start_by_month": {"2026-12": 85}}  # 只改某個月的提醒起點;沒列的月份用 alert_start_gb
 - 本月用量 ≥ 95 GB 推第一則,之後每多 1 GB 再推一則(96、97…,超過上限照推)。
 - 狀態記 alert_state.json;**推播成功才登記**,失敗下次取樣自動重試(寧可重複,不可漏)。
 - LINE 金鑰:環境變數 LINE_TOKEN/LINE_USER_ID,或 DATA_DIR/line_secrets.json
@@ -72,7 +73,12 @@ CONFIG = os.path.join(DATA_DIR, "config.json")
 ALERT_STATE = os.path.join(DATA_DIR, "alert_state.json")
 LINE_SECRETS = os.path.join(DATA_DIR, "line_secrets.json")
 DEFAULT_CONFIG = {"monthly_cap_gb": 100, "alert_start_gb": 95, "alert_step_gb": 1,
-                  "cycle_start_day": 1, "adjust_gb": {}}
+                  "cycle_start_day": 1, "adjust_gb": {}, "alert_start_by_month": {}}
+
+
+def alert_start(cfg, month):
+    """該月的提醒起點:alert_start_by_month 有列就用它,否則用 alert_start_gb(下個月自動回到預設)。"""
+    return float((cfg.get("alert_start_by_month") or {}).get(month, cfg["alert_start_gb"]))
 
 
 def load_json(path, default):
@@ -382,7 +388,7 @@ def check_alert(rows, dry_run=False, now=None):
     cfg = load_config()
     k, t = current_month(rows, cfg, now)
     used = gb(t["used"])
-    lvl = alert_level(used, float(cfg["alert_start_gb"]), float(cfg["alert_step_gb"]))
+    lvl = alert_level(used, alert_start(cfg, k), float(cfg["alert_step_gb"]))
     st = load_json(ALERT_STATE, {})
     last = st.get("last_level") if st.get("month") == k else None
     if lvl is None or (last is not None and lvl <= last):
@@ -414,7 +420,12 @@ def cmd_monthly():
             gb(t["used"]) / cap * 100, "、".join(sorted(t["flags"]))))
     st = load_json(ALERT_STATE, {})
     print("上限 %s GB,%s GB 起每 %s GB 提醒;上次提醒:%s" % (
-        fmt_num(cap), fmt_num(cfg["alert_start_gb"]), fmt_num(cfg["alert_step_gb"]), st or "無"))
+        fmt_num(cap), fmt_num(alert_start(cfg, current_month(rows, cfg)[0])), fmt_num(cfg["alert_step_gb"]),
+        st or "無"))
+    over = cfg.get("alert_start_by_month") or {}
+    if over:
+        print("按月覆寫提醒起點:%s(其他月份 %s GB)" % (
+            "、".join("%s→%s GB" % (k, fmt_num(v)) for k, v in sorted(over.items())), fmt_num(cfg["alert_start_gb"])))
     if not line_creds():
         print("⚠ 沒有 LINE 金鑰——到門檻也送不出提醒")
     return 0
@@ -478,7 +489,7 @@ def build_report_data(rows, days=60, hours=48):
     ck, ct = current_month(rows, cfg)
     st = load_json(ALERT_STATE, {})
     month = {"key": ck, "used": ct["used"], "flags": sorted(ct["flags"]),
-             "cap_gb": float(cfg["monthly_cap_gb"]), "alert_start_gb": float(cfg["alert_start_gb"]),
+             "cap_gb": float(cfg["monthly_cap_gb"]), "alert_start_gb": alert_start(cfg, ck),
              "alert_step_gb": float(cfg["alert_step_gb"]), "cycle_start_day": int(cfg["cycle_start_day"]),
              "last_level": st.get("last_level") if st.get("month") == ck else None,
              "sent_at": st.get("sent_at") if st.get("month") == ck else None,
