@@ -300,7 +300,7 @@
     <h1>Jimmy 專案總覽</h1>
     <p>個人開發專案、工具程式與自動化腳本</p>
   </div>
-  <div class="last-updated" id="lastUpdated">最後更新：2026-12-08</div>
+  <div class="last-updated" id="lastUpdated">最後更新：2026-12-09</div>
 </header>
 
 <!-- ═══════════════════════════════════════
@@ -796,6 +796,7 @@
           <tr><td class="mono">install.command</td><td>一鍵安裝（Homebrew + Hammerspoon + 開機自啟）</td></tr>
           <tr><td class="mono">init.lua</td><td>主程式（v2 三層裝置識別）</td></tr>
           <tr><td class="mono">diagnose_key_source.lua</td><td>裝置來源診斷工具</td></tr>
+          <tr><td class="mono">karabiner_rules.json</td><td>Karabiner 依裝置 ID 的規則備份（DFM80 前側鍵 ↑→←、Targus 鍵盤停用 0 鍵）</td></tr>
         </tbody>
       </table>
       <ul class="todo-list">
@@ -803,6 +804,7 @@
         <li class="done">學習模式（設定存 mouse_side_keys.json）</li>
         <li class="done">實測 Razer Viper Mini（USB）、DFM80 BT（藍牙）</li>
         <li class="done">GitHub 私人 repo + Google Drive zip 雙備份</li>
+        <li class="done">Karabiner 規則併入 repo 備份（2026-12-09）</li>
       </ul>
       <div class="link-row">
         <a class="link-btn secondary" href="https://github.com/yaojing277/mouse-side-key" target="_blank">⑂ GitHub</a>
@@ -1007,6 +1009,12 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-09</td>
+          <td>⌨️ <b>Karabiner：故障鍵盤停用單一按鍵＋背景服務靜默失效</b>。Targus 摺疊藍牙鍵盤的 0 鍵故障會一直按住，以 <code>device_if</code>（VID 0x04E8／PID 0x7021）把 0 改成 <code>vk_none</code>，只限這把鍵盤、其他鍵盤的 0 不受影響，實測有效。<br>
+          踩坑：加規則時發現 Karabiner 的 root 背景服務（<code>Karabiner-Core-Service</code>／<code>VirtualHIDDevice-Daemon</code>）被系統停用，<b>所有規則（含 DFM80 那條）都沒作用、也不報錯</b>，只有使用者日誌一直印 <code>XPC connection invalidated</code>；到「系統設定 → 登入項目與延伸功能」允許背景執行後恢復。規則失效時先跑 <code>launchctl print system | grep pqrs</code>。<br>
+          備份：<code>karabiner_dfm80.json</code> 改名 <code>karabiner_rules.json</code>、由現行設定匯出全部規則，推上 <code>mouse-side-key</code> repo；Drive zip 快照改用 OAuth <code>files().update</code> <b>就地覆蓋</b>（檔案 ID 不變，不再每次多一個同名檔），舊的重複檔已清除</td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-08</td>
           <td>🩺 <b>本機觸發腳本的「交易日檢查」失敗時把原因寫進日誌</b>。<br>
