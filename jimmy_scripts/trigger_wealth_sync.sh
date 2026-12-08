@@ -216,10 +216,16 @@ else
 fi
 
 # ── 3. 確認 TWSE 今天有收盤資料(含國定假日/颱風假判斷) ───────
-# 回傳碼:0=今天有資料(交易日) / 1=今天無資料 / 2=查詢失敗(連線或解析)
+# 回傳碼:0=今天有資料(交易日) / 4=今天無資料 / 2=連線失敗(兩個端點都沒拿到回應)
+#        / 3=TWSE 有回應但不能用(非 JSON、HTTP 錯誤碼、stat 不是 OK)
+# stdout 印一行「各端點的失敗原因」,呼叫端寫進 log。stderr 一併收進來(2>&1):
+#   python 本身崩潰時退出碼是 1,刻意不讓任何正常結果用 1,traceback 也會進 log。
+# ⚠ 2026-12-08 起才分 2/3 並記原因:12/07、12/08 連兩天 14:30~15:20 六次全失敗,
+#   事後同一段程式在 launchd 環境重測完全正常——原本 stderr 丟進 /dev/null、
+#   「連線失敗」與「stat 不是 OK」共用回傳碼 2,當時 TWSE 回了什麼已無從查起。
 check_trading_day() {
-  "$PY" - "$PROBE_CODE" <<'PY' 2>/dev/null
-import sys, json, datetime, urllib.request
+  "$PY" - "$PROBE_CODE" <<'PY' 2>&1
+import sys, json, datetime, urllib.request, urllib.error
 code = sys.argv[1]
 t = datetime.date.today()
 UA = {"User-Agent": ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -241,16 +247,32 @@ def roc(s):
     except ValueError:
         return None
 
-failed = True
+reasons, responded, usable = [], False, False
 for url in urls:
+    ep = "rwd" if "/rwd/" in url else "exchangeReport"
     try:
-        d = json.load(urllib.request.urlopen(
-            urllib.request.Request(url, headers=UA), timeout=20))
-    except Exception:
+        resp = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20)
+        body = resp.read()
+    except urllib.error.HTTPError as e:     # 伺服器有回應,只是錯誤碼(WAF/限流常見)
+        responded = True
+        reasons.append(f"{ep}: HTTP {e.code} {e.reason}")
+        continue
+    except Exception as e:                  # 連線層:DNS/逾時/TLS/斷線
+        reasons.append(f"{ep}: {type(e).__name__} {str(e)[:120]}")
+        continue
+    responded = True
+    try:
+        d = json.loads(body)
+    except ValueError:
+        head = body[:80].decode("utf-8", "replace").replace("\n", " ")
+        reasons.append(f"{ep}: 非 JSON(Content-Type={resp.headers.get('Content-Type')}, "
+                       f"{len(body)} bytes)開頭={head!r}")
         continue
     if d.get("stat") != "OK":
+        reasons.append(f"{ep}: stat={str(d.get('stat'))[:80]!r}")
         continue
-    failed = False
+    usable = True
+    last = None
     for row in d.get("data", []):
         try:
             px = float(str(row[6]).replace(",", ""))
@@ -258,20 +280,25 @@ for url in urls:
             continue
         if px and roc(row[0]) == t:         # 收盤 0 視同無效
             sys.exit(0)
-sys.exit(2 if failed else 1)
+        last = row[0]
+    reasons.append(f"{ep}: stat=OK 但無今日列(最新一筆 {last})")
+print(";".join(reasons))
+sys.exit(4 if usable else 3 if responded else 2)
 PY
 }
 
 if [ "$FORCE" -eq 0 ]; then
   ok=0
   for i in $(seq 1 "$RETRIES"); do
-    check_trading_day; rc=$?
+    why=$(check_trading_day); rc=$?
     if [ "$rc" -eq 0 ]; then ok=1; break; fi
-    if [ "$rc" -eq 1 ]; then
-      log "… 第 $i/$RETRIES 次:TWSE 尚無今日收盤資料"
-    else
-      log "… 第 $i/$RETRIES 次:TWSE 查詢失敗(連線或解析問題)"
-    fi
+    case "$rc" in
+      4) log "… 第 $i/$RETRIES 次:TWSE 尚無今日收盤資料" ;;
+      2) log "… 第 $i/$RETRIES 次:TWSE 連線失敗(沒拿到回應)" ;;
+      3) log "… 第 $i/$RETRIES 次:TWSE 有回應但不能用(非 JSON／HTTP 錯誤碼／stat 不是 OK)" ;;
+      *) log "… 第 $i/$RETRIES 次:TWSE 檢查異常結束(rc=$rc,多半是 python 本身出錯)" ;;
+    esac
+    [ -n "$why" ] && log "    原因:$why"
     [ "$i" -lt "$RETRIES" ] && sleep "$RETRY_GAP"
   done
   if [ "$ok" -eq 0 ]; then
