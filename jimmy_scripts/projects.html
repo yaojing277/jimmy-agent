@@ -1011,6 +1011,14 @@
       <tbody>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-12</td>
+          <td>📚 <b>新增 <code>boox.py</code>／<code>boox_push.py</code>：BOOX 電子閱讀器以 Wi-Fi ADB 連線與「推書」</b>。<br>
+          閱讀器在區網以 Android 的<b>隨機 MAC</b>辨識（不是「關於設備」頁的原廠 MAC），以「關 Wi-Fi ping 不通、開回來又通」實測確認；<code>boox.py</code> 依 MAC 找 IP、連 ADB（裝置設定只存本機、不進版控）。<br>
+          <code>boox_push.py yt</code> 把 YouTube 摘要庫轉成<b>淺色、7 吋版面</b>的 PDF 推到 <code>Books/YouTube摘要/&lt;頻道&gt;/</code>（依頻道分資料夾，檔名只留日期＋標題）；<b>以閱讀器上算的 md5 對本機 md5</b>（兩邊獨立）才登記，內容沒變不重推；閱讀器休眠或重開機後連不上時 exit 3、<b>不登記</b>，下次自動補推。<code>yt_summary.py</code>／<code>yt_auto_summary.py</code> 收尾時自動推（<code>--no-boox</code> 可關），推不成功只印一行、不影響部署與 LINE。<br>
+          ⚠ BOOX 藏起原生開發者選項（連點版本號無反應），ADB 開關在「應用 → 應用管理 → USB 調試模式」；Wi-Fi ADB 靠一次 USB 的 <code>tcpip 5555</code>，<b>閱讀器重開機後要再插一次線</b>。<br>
+          <b>驗證</b>：82 部全數推送、md5 全符；重跑待推 0；以假 MAC 模擬不在線得 exit 3 且未登記；在閱讀器上實際開啟 PDF，版面填滿螢幕、字級清楚</td>
+        </tr>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-12</td>
           <td>📐 <b>月損益表移到折線圖正下方，並修正「折線圖被認成長條圖」</b>（<code>02_每日漲跌</code>／<code>03_國泰漲跌</code>）。<br>
           原本用「單日損益漲跌(真實)」這個字串找折線圖，但<b>每張月份長條圖的數列名稱也是它</b>，程式取的是「第一個命中」的圖；雲端檔案重新存檔後圖表順序變了，於是量到長條圖的高度（19 列）而不是折線圖（27 列），月損益表的標題、表頭與前幾個月<b>被排進折線圖底下</b>；同一個誤認也讓<b>折線圖本身不再重畫</b>，資料範圍停在舊的列數、最早幾天沒畫進去，而排程照樣綠燈。<br>
           改以圖表標題「每日總市值與損益走勢」辨識（兩張分頁各只命中一張）；日後若又命中多張，印警告並跳過，不再默默挑第一張。依 Jimmy 指定，月損益表資料列從第 51 列起（標題緊接在圖下方）。<br>

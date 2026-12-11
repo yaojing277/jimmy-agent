@@ -840,6 +840,7 @@ def main():
                     help=f"無字幕時 fallback 用的 Whisper 模型大小"
                          f"（tiny/base/small/medium/large-v3，預設 {WHISPER_MODEL_SIZE}）")
     ap.add_argument("--no-open", action="store_true", help="產出後不自動開啟瀏覽器")
+    ap.add_argument("--no-boox", action="store_true", help="不推到 BOOX 閱讀器")
     ap.add_argument("--cookies", metavar="檔案",
                     help="Netscape 格式 cookie 檔，用於會員限定影片；"
                          "產出只留本機 .yt_private_summaries/，不進摘要庫、不上線")
@@ -855,6 +856,11 @@ def main():
     except subprocess.TimeoutExpired:
         print(f"❌ claude CLI 逾時（>{CLAUDE_TIMEOUT}s），請重試或改用 --model haiku。")
         sys.exit(1)
+
+    # 會員片（--cookies）只留本機私人資料夾、不進摘要庫，推書只讀摘要庫所以自然不含
+    if not args.no_boox and not args.cookies:
+        import boox_push
+        boox_push.push_yt_best_effort()
 
     if not args.no_open:
         subprocess.run(["open", str(out_file)])

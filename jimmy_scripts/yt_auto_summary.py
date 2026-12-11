@@ -144,6 +144,7 @@ def main():
                     help="首次執行的頻道回補最新 N 部（預設 0＝只登記不摘要）")
     ap.add_argument("--no-deploy", action="store_true", help="不部署 GitHub Pages")
     ap.add_argument("--no-line", action="store_true", help="不推 LINE 通知")
+    ap.add_argument("--no-boox", action="store_true", help="不推到 BOOX 閱讀器")
     ap.add_argument("--model", default="sonnet", help="claude CLI 模型別名")
     ap.add_argument("--whisper-model", default=yt_summary.WHISPER_MODEL_SIZE,
                     help="無字幕影片的 Whisper 轉錄模型（tiny/base/small/medium）")
@@ -228,6 +229,11 @@ def main():
         print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "")
         if r.returncode != 0:
             print(f"⚠️  部署失敗：{r.stderr.strip()[:300]}")
+
+    # 推到 BOOX 閱讀器（不在線就留待下次，不影響後續 LINE）
+    if not args.no_boox:
+        import boox_push
+        boox_push.push_yt_best_effort()
 
     # LINE 推播
     if not args.no_line:

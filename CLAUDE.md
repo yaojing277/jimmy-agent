@@ -332,6 +332,15 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 **電視網頁開發規範見 `jimmy_scripts/tv_web/README.md`**（內建瀏覽器是偽裝成 iPad 的 Opera Presto：
 只有 ES5、無 Promise／fetch；遙控器是**虛擬滑鼠游標**，不觸發 keydown、返回鍵攔不到；可視區 1280×610）。
 
+`boox.py`／`boox_push.py`（2026-12-12）：**BOOX Go Color 7 第二代電子閱讀器**以 Wi-Fi ADB 連線與「**推書**」。
+- `boox.py find|status|connect|pair`：以 Wi-Fi **隨機 MAC**（非原廠 MAC）找 IP；裝置設定在 `~/.config/boox_device.json`（**MAC 刻意不寫在本檔**）。
+- `boox_push.py yt [--limit N] [--dry-run]`／`push 檔案… [--dir]`／`status`：摘要庫轉淺色 7 吋 PDF 推到 `/sdcard/Books/YouTube摘要/<頻道>/<日期 標題>.pdf`（2026-12-12 起依頻道分資料夾），
+  **以閱讀器上的 md5 對本機 md5 才登記**（`.boox_push_state.json`，不進版控）；閱讀器不在線 exit 3、不登記、下次補推。
+  `yt_summary.py`／`yt_auto_summary.py` 收尾自動呼叫（`--no-boox` 關閉），推不成功只印一行。
+- ⚠ BOOX 藏起原生開發者選項：ADB 開關在「應用 → 應用管理 → USB 調試模式」，只開放 USB；
+  Wi-Fi 靠插線一次 `adb tcpip 5555`，**閱讀器重開機後失效**，要再插線。
+- ⚠ 推送的檔案在書庫的「資料夾」檢視（儲存/Books）看得到，「書架」檢視不會自動收錄。
+
 `MouseSideKey`（Hammerspoon lua，滑鼠側鍵視窗管理）已升格獨立專案：`jimmy_scripts/MouseSideKey/` 本身是 git repo，
 推送至私人 repo `yaojing277/mouse-side-key`（remote 內嵌 PAT，與 stock-notify 同組）；另有 Google Drive zip 快照。
 重裝＝clone → 雙擊 `install.command`；細節見 memory（[[reference-mousesidekey-backup]]）。
