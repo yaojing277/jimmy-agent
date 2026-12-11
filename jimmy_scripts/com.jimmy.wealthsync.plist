@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  com.jimmy.wealthsync — 每天 14:30(台北)由本機觸發 wealth_sync.yml
+  com.jimmy.wealthsync — 每天 14:00(台北)由本機觸發 wealth_sync.yml
 
   這份是「版控用的母本」,實際生效的是 ~/Library/LaunchAgents/ 下的副本。
 
@@ -24,9 +24,13 @@
     launchctl bootout gui/$(id -u)/com.jimmy.wealthsync
     rm ~/Library/LaunchAgents/com.jimmy.wealthsync.plist
 
-  時間為什麼挑 14:30:台股 13:30 收盤,TWSE 收盤資料通常 14:00~14:30 之間上架。
-  腳本本身會重試最多 6 次 x 10 分鐘,所以就算 TWSE 晚上架也等得到(最晚約 15:30)。
-  Mac 在 14:30 處於睡眠時,launchd 會在喚醒後補跑這一次;**完全關機那天 launchd
+  時間為什麼挑 14:00(2026-12-11 由 14:30 提早):台股 13:30 收盤,2026-12-11 實測
+  TWSE 收盤資料 13:51~13:54 上架,但 /rwd/ 端點到 13:57 還會回到「只到前一日」,
+  14:00 起才穩定。提早的前提是兩道防線(只靠時間避開不算數):
+    ① 腳本要求兩個端點**一致**有今日才觸發(rc=5 再等一輪);
+    ② twse_hist 對當月合併兩個端點,舊資料吃不掉今天的收盤。
+  腳本本身會重試最多 6 次 x 10 分鐘,所以就算 TWSE 晚上架也等得到(最晚約 14:50)。
+  Mac 在 14:00 處於睡眠時,launchd 會在喚醒後補跑這一次;**完全關機那天 launchd
   不會補跑**,改由 RunAtLoad 在下次登入時叫起腳本補跑(見下方 RunAtLoad 說明)。
   兩者都沒成功時,GitHub cron 仍是最後一道備援(晚幾小時,就是改用 launchd 之前的現狀)。
   日誌:~/Library/Logs/wealth_sync_trigger.log
@@ -48,19 +52,19 @@
         <key>Hour</key>
         <integer>14</integer>
         <key>Minute</key>
-        <integer>30</integer>
+        <integer>0</integer>
     </dict>
 
     <!--
       開機/登入後自動補跑(2026-10-28 起由 false 改為 true)
 
       為什麼需要:StartCalendarInterval 在「睡眠中錯過排定時間」會於喚醒後補跑,
-      但「14:30 當下完全關機」那一天**不會**補跑(2026-10-27 實測 runs=0,
+      但「排定時間當下完全關機」那一天**不會**補跑(2026-10-27 實測 runs=0,
       當天的資料全靠人工觸發才補上)。RunAtLoad 讓每次登入都叫起腳本一次,
       由腳本自己決定要不要補。
 
-      為什麼這樣不會重複觸發:腳本第 0 節有時間閘——早於 14:30 一律安靜結束
-      (所以平常早上開機只是空跑一瞬),晚於 14:30 才當補跑;再加上既有的
+      為什麼這樣不會重複觸發:腳本第 0 節有時間閘——早於 14:00 一律安靜結束
+      (所以平常早上開機只是空跑一瞬),晚於 14:00 才當補跑;再加上既有的
       週末跳過、TWSE 當日無收盤資料跳過、今天已有成功執行就不重複觸發,
       同一天被叫起幾次結果都一樣。不需要任何狀態檔。
     -->

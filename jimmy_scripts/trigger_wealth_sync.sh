@@ -13,7 +13,7 @@
 # GitHub 的 cron 保留當備援:Mac 沒開機/離線那天仍會跑,只是晚幾小時(＝改用 launchd
 # 之前的現狀,不會更糟)。2026-11-08 起 workflow 守衛對 schedule 觸發會先查 runlog:
 # 同一交易日已有 success 就整輪跳過(不重跑、不覆寫 runlog、不多推 LINE);
-# 14:30 那次失敗或 runlog 讀不到時,備援照跑(＝自動重試一次)。
+# 14:00 那次失敗或 runlog 讀不到時,備援照跑(＝自動重試一次)。
 # 反過來 cron 罕見地準時先跑完時,這支腳本的「不重複觸發」判斷同樣依 runlog 跳過。
 #
 # 【⚠ 必須自己判斷交易日】
@@ -66,7 +66,7 @@ done
 
 # ── 0. 時間閘:早於排定時間就不動作(讓「開機自動補跑」得以成立) ──
 # plist 的 RunAtLoad=true 會在每次登入/載入時叫起這支腳本,目的是補跑
-# 「14:30 當下 Mac 是關機狀態」那一天——launchd 的 StartCalendarInterval
+# 「排定時間當下 Mac 是關機狀態」那一天——launchd 的 StartCalendarInterval
 # 睡眠醒來會補跑,**關機後開機不會**(2026-10-27 實測 runs=0,當天全靠人工觸發)。
 #
 # 設計上刻意只加這一道閘、不開新的 job、不存任何狀態檔:
@@ -76,7 +76,7 @@ done
 # 今天這個交易日已處理過就不重複觸發。所以同一天被叫起幾次都不會重複觸發。
 # ⚠ 第三道的判斷依據是 runlog.json 的 target_date(「處理了哪一天」),
 #   不是「今天有沒有建立執行」——理由見第 4 節的註解。
-SCHED_HHMM="${TRIGGER_SCHED_HHMM:-1430}"   # 要與 plist 的 StartCalendarInterval 一致
+SCHED_HHMM="${TRIGGER_SCHED_HHMM:-1400}"   # 要與 plist 的 StartCalendarInterval 一致
 NOW_HHMM=$(date '+%H%M')
 # 10# 前綴:避免 "0930" 這種前導零被當成八進位
 if [ "$FORCE" -eq 0 ] && [ "$((10#$NOW_HHMM))" -lt "$((10#$SCHED_HHMM))" ]; then
@@ -218,6 +218,7 @@ fi
 # ── 3. 確認 TWSE 今天有收盤資料(含國定假日/颱風假判斷) ───────
 # 回傳碼:0=今天有資料(交易日) / 4=今天無資料 / 2=連線失敗(兩個端點都沒拿到回應)
 #        / 3=TWSE 有回應但不能用(非 JSON、HTTP 錯誤碼、stat 不是 OK)
+#        / 5=上架中:一邊有今日、另一邊正常回應卻只到前一日(2026-12-11 起,再等一輪)
 # stdout 印一行「各端點的失敗原因」,呼叫端寫進 log。stderr 一併收進來(2>&1):
 #   python 本身崩潰時退出碼是 1,刻意不讓任何正常結果用 1,traceback 也會進 log。
 # ⚠ 2026-12-08 起才分 2/3 並記原因:12/07、12/08 連兩天 14:30~15:20 六次全失敗,
@@ -247,7 +248,7 @@ def roc(s):
     except ValueError:
         return None
 
-reasons, responded, usable = [], False, False
+reasons, responded, usable, fresh, stale = [], False, False, [], []
 for url in urls:
     ep = "rwd" if "/rwd/" in url else "exchangeReport"
     try:
@@ -279,9 +280,24 @@ for url in urls:
         except (ValueError, IndexError):
             continue
         if px and roc(row[0]) == t:         # 收盤 0 視同無效
-            sys.exit(0)
+            last = "今日"
+            break
         last = row[0]
+    if last == "今日":
+        fresh.append(ep)
+        continue
+    stale.append(ep)
     reasons.append(f"{ep}: stat=OK 但無今日列(最新一筆 {last})")
+# ⚠ 2026-12-11 起:兩個端點要「一致」才算上架完成。剛上架那幾分鐘 /rwd/ 會在
+#   有今天／只到昨天之間來回(12/11 實測 13:54 有、13:57 又沒有),只要有一邊
+#   「正常回應卻只到昨天」就再等一輪。連不上或回錯誤的端點不算反證
+#   (twse_hist 遇到那種會自動改用另一邊)。
+if fresh and not stale:
+    sys.exit(0)
+if fresh:
+    print(f"上架中、端點不一致:{'/'.join(fresh)} 有今日,{'/'.join(stale)} 仍只到前一日;"
+          + ";".join(reasons))
+    sys.exit(5)
 print(";".join(reasons))
 sys.exit(4 if usable else 3 if responded else 2)
 PY
@@ -292,7 +308,15 @@ if [ "$FORCE" -eq 0 ]; then
   for i in $(seq 1 "$RETRIES"); do
     why=$(check_trading_day); rc=$?
     if [ "$rc" -eq 0 ]; then ok=1; break; fi
+    # 端點不一致等到最後一輪仍沒收斂 → 照樣觸發(失敗方向偏「照跑」,判斷鐵律 9):
+    # 至少一邊已有今日,且 twse_hist 對當月會合併兩個端點,舊資料吃不掉今天的收盤。
+    if [ "$rc" -eq 5 ] && [ "$i" -ge "$RETRIES" ]; then
+      log "⚠ 第 $i/$RETRIES 次:TWSE 兩端點仍不一致,但已有今日資料,照樣觸發"
+      [ -n "$why" ] && log "    原因:$why"
+      ok=1; break
+    fi
     case "$rc" in
+      5) log "… 第 $i/$RETRIES 次:TWSE 收盤資料上架中(兩端點不一致),再等一輪" ;;
       4) log "… 第 $i/$RETRIES 次:TWSE 尚無今日收盤資料" ;;
       2) log "… 第 $i/$RETRIES 次:TWSE 連線失敗(沒拿到回應)" ;;
       3) log "… 第 $i/$RETRIES 次:TWSE 有回應但不能用(非 JSON／HTTP 錯誤碼／stat 不是 OK)" ;;

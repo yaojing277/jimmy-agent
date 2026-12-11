@@ -108,6 +108,23 @@ def _twse_month(code, y, m):
         f"https://www.twse.com.tw/exchangeReport/STOCK_DAY"
         f"?date={date}&stockNo={code}&response=json",
     )
+    # ⚠ 當月(含今天)兩個端點都抓、合併(2026-12-11 起)。
+    #   收盤資料剛上架的那幾分鐘,/rwd/ 會在「有今天」與「只到昨天」之間來回
+    #   (12/11 實測:13:54 有、13:57 又只到 12/10、14:00 起才穩定)。它回的是
+    #   stat=OK 的**正常回應**,不會觸發上面的 fallback;於是今天被判成「個別停牌」
+    #   沿用昨天收盤(allow_halted),或被 ±gap 默默補成昨天——全部持股記成昨天的價格,
+    #   排程照樣綠燈。只對當月多打一次,過去月份的資料不會再變,維持原本的單一端點。
+    today = datetime.date.today()
+    if (y, m) == (today.year, today.month):
+        merged = {}
+        for url in reversed(urls):          # 主端點最後寫入:同一天兩邊都有時以主端點為準
+            try:
+                out = _parse_stock_day(_get_json(url))
+            except Exception:
+                out = None
+            if out:
+                merged.update(out)
+        return merged or None
     for url in urls:
         try:
             out = _parse_stock_day(_get_json(url))
