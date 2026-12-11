@@ -367,13 +367,18 @@ def _locate_chart_parts(zin, sheet_tab):
                 drawing_rels_path=drawing_rels_path, chart_by_rid=chart_by_rid)
 
 
-def _find_chart_by_marker(zin, chart_by_rid, marker):
+def _find_chart_by_marker(zin, chart_by_rid, marker, unique=False):
     """逐一讀取 chart_by_rid 的 chart XML,回傳第一個內容含 marker 字串的路徑;找不到回傳 None。
-    用內容指紋而非檔名/rId 判斷,完全免疫於 Excel 重新編號 part 的問題。"""
-    for path in chart_by_rid.values():
-        if marker in zin.read(path).decode("utf-8"):
-            return path
-    return None
+    用內容指紋而非檔名/rId 判斷,完全免疫於 Excel 重新編號 part 的問題。
+    unique=True:命中超過一張就印 ⚠ 並回傳 None(呼叫端會跳過)——「第一個」取決於 rels 順序,
+    多張命中時挑第一張等於靜默猜錯(2026-12-12 月損益表被排進折線圖底下就是這樣)。"""
+    hits = [path for path in chart_by_rid.values()
+            if marker in zin.read(path).decode("utf-8")]
+    if unique and len(hits) > 1:
+        print(f"⚠⚠ 圖表指紋「{marker}」命中 {len(hits)} 張圖({', '.join(h.split('/')[-1] for h in hits)}),"
+              f"無法判斷是哪一張,本輪跳過(折線圖不重畫、月損益表不產生)")
+        return None
+    return hits[0] if hits else None
 
 
 def _set_cell(xml, ref, val=None, string_idx=None):
@@ -1568,7 +1573,14 @@ def _monthly_pnl(hist):
 # 月損益表:放在「每日總市值與損益走勢」折線圖正下方。折線圖浮在 I 欄(col=8,0-indexed),
 # 所以這張表也從 I 欄開始;列號由折線圖底部動態算出,圖變高/每日表位移都會自動跟著走。
 MONTHLY_COL0 = 8            # I 欄(0-indexed),與折線圖同欄
-MONTHLY_GAP = 2             # 與折線圖底部之間空幾列
+MONTHLY_GAP = 0             # 與折線圖底部之間空幾列(2026-12-12 Jimmy 指定:資料列從第 51 列起,
+                            # 即標題緊接在圖下方的第 49 列;原為 2)
+# 折線圖的內容指紋。⚠ 不可用「單日損益漲跌(真實)」:每張月份長條圖的數列名稱也是它
+#   (_build_calendar_bar_chart_xml),_find_chart_by_marker 回傳「第一個」命中的圖,
+#   誰排第一取決於 drawing rels 的順序——Google 重新存檔後順序變了,於是量到的是長條圖
+#   (19 列)而非折線圖(27 列),月損益表被排進圖底下;折線圖本身也不再被重畫(2026-12-12 發現,
+#   02 的圖停在 $A$244、資料已到 252)。標題字串只出現在折線圖,在 02/03 各僅一張。
+LINE_CHART_MARKER = "每日總市值與損益走勢"
 EMU_PER_POINT = 12700       # OOXML:1pt = 12700 EMU
 
 
@@ -3515,7 +3527,7 @@ def full_refresh(path_in, path_out, date_str):
     monthly_info = None
     _dw_probe = zin.read(_locate_chart_parts(zin, DAILY_TAB)["drawing_path"]).decode("utf-8")
     _line_path = _find_chart_by_marker(
-        zin, _locate_chart_parts(zin, DAILY_TAB)["chart_by_rid"], "單日損益漲跌(真實)")
+        zin, _locate_chart_parts(zin, DAILY_TAB)["chart_by_rid"], LINE_CHART_MARKER, unique=True)
     _line_rid = next((rid for rid, pth in _locate_chart_parts(zin, DAILY_TAB)["chart_by_rid"].items()
                       if pth == _line_path), None)
     _span = _chart_row_span(_dw_probe, _line_rid) if _line_rid else None
@@ -3595,7 +3607,7 @@ def full_refresh(path_in, path_out, date_str):
     # 折線圖(總市值/未實現損益/單日損益漲跌真實):用內容指紋動態定位既有 chart 檔,取代寫死
     # "chart5.xml" 的舊判斷(該假設已證實會漂移:Excel 重新存檔會把 chart part 重新編號)
     chart_parts = _locate_chart_parts(zin, DAILY_TAB)
-    line_chart_path = _find_chart_by_marker(zin, chart_parts["chart_by_rid"], "單日損益漲跌(真實)")
+    line_chart_path = _find_chart_by_marker(zin, chart_parts["chart_by_rid"], LINE_CHART_MARKER, unique=True)
     if line_chart_path and len(hist_rows) > 1:
         repl[line_chart_path] = _build_daily_chart_xml_desc(
             hist_rows, DAILY_TAB, daily_info["header_row"],

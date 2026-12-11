@@ -520,7 +520,7 @@ def _rebuild_inner(zin, hist_rows, repl, new_parts):
     #   因此九欄照用、不必為國泰另做一套版面。
     _cp_probe = uwo._locate_chart_parts(zin, DAILY_TAB)
     _dw_probe = zin.read(_cp_probe["drawing_path"]).decode("utf-8")
-    _line_probe = uwo._find_chart_by_marker(zin, _cp_probe["chart_by_rid"], "單日損益漲跌(真實)")
+    _line_probe = uwo._find_chart_by_marker(zin, _cp_probe["chart_by_rid"], uwo.LINE_CHART_MARKER, unique=True)
     _line_rid = next((rid for rid, pth in _cp_probe["chart_by_rid"].items()
                       if pth == _line_probe), None)
     _span = uwo._chart_row_span(_dw_probe, _line_rid) if _line_rid else None
@@ -559,7 +559,7 @@ def _rebuild_inner(zin, hist_rows, repl, new_parts):
         repl["xl/styles.xml"] = cal_styles_xml.encode("utf-8")
 
     chart_parts = uwo._locate_chart_parts(zin, DAILY_TAB)
-    line_chart_path = uwo._find_chart_by_marker(zin, chart_parts["chart_by_rid"], "單日損益漲跌(真實)")
+    line_chart_path = uwo._find_chart_by_marker(zin, chart_parts["chart_by_rid"], uwo.LINE_CHART_MARKER, unique=True)
     if line_chart_path and len(hist_rows) > 1:
         repl[line_chart_path] = uwo._build_daily_chart_xml_desc(
             hist_rows, DAILY_TAB, daily_info["header_row"],
