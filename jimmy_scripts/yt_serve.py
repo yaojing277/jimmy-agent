@@ -180,15 +180,29 @@ def main():
     a = ap.parse_args()
 
     ts = tailscale_ip()
+    # ⚠ tailnet IP 與 127.0.0.1 **兩個都要綁**:只綁 tailnet 的話,
+    #   Mac 上原本的 http://127.0.0.1:8767/ 會失效（2026-12-12 實測踩到）。
+    #   刻意不用 0.0.0.0 代勞 —— 那會連區網的人也看得到。
     if a.any:
-        host = "0.0.0.0"
-    elif ts:
-        host = ts
+        hosts = ["0.0.0.0"]
     else:
-        host = "127.0.0.1"
-        print("⚠ 找不到 Tailscale（未安裝或未登入）→ 只綁 127.0.0.1，手機連不到。")
+        hosts = ([ts] if ts else []) + ["127.0.0.1"]
+        if not ts:
+            print("⚠ 找不到 Tailscale（未安裝或未登入）→ 只綁 127.0.0.1，手機連不到。")
+    host = hosts[0]
 
-    httpd = ThreadingHTTPServer((host, a.port), Handler)
+    servers = []
+    for h in hosts:
+        try:
+            servers.append(ThreadingHTTPServer((h, a.port), Handler))
+        except OSError as e:
+            # 某一個位址綁不起來不該拖垮另一個（例如 tailnet 介面正在重連）
+            print(f"⚠ 綁 {h}:{a.port} 失敗（{e}）", flush=True)
+    if not servers:
+        sys.exit(f"沒有任何位址綁得起來（port {a.port}）")
+    for s in servers[1:]:
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+    httpd = servers[0]
 
     # ⚠ 假綠燈守門:綁定位址是啟動那一刻決定的。若之後 Tailscale 才登入
     #   （或 tailnet IP 變了）,站仍在 127.0.0.1 上活得好好的、healthz 照樣 200,
@@ -198,14 +212,14 @@ def main():
         def rebind_guard():
             while True:
                 time.sleep(60)
-                now = tailscale_ip() or "127.0.0.1"
-                if now != host:
-                    print(f"↻ 應綁定的位址由 {host} 變成 {now}，結束以便重新啟動",
+                want = ([tailscale_ip()] if tailscale_ip() else []) + ["127.0.0.1"]
+                if want != hosts:
+                    print(f"↻ 應綁定的位址由 {hosts} 變成 {want}，結束以便重新啟動",
                           flush=True)
                     os._exit(0)
         threading.Thread(target=rebind_guard, daemon=True).start()
-    # 綁了 tailnet IP 時另外再綁一個 127.0.0.1,本機自己也要看得到
-    print(f"🔒 摘要庫私有站：http://{host}:{a.port}/")
+
+    print(f"🔒 摘要庫私有站：http://127.0.0.1:{a.port}/　（綁 {'、'.join(hosts)}）")
     if ts:
         name = socket.gethostname().split(".")[0]
         print(f"   手機（已登入同一個 tailnet）：http://{ts}:{a.port}/"
