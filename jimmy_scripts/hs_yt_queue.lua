@@ -76,7 +76,7 @@ end
 
 -- ── 摘要庫私有閱讀站（yt_serve.py）──────────────────────────
 -- 公開庫在 GitHub Pages（全世界可讀）,所以會員影片摘要不能放上去。
--- 這個站只綁 Tailscale 介面,手機在外面也連得到,但沒有公開網址。
+-- 這個站只綁 127.0.0.1（2026-12-12 Tailscale 已移除）,給本機閱讀用。
 -- ⚠ 同樣不能用 launchd（TCC 讀不到 ~/Downloads）,所以也掛在這裡。
 local SERVE      = "/Users/jimmy/Downloads/jimmy-agent/jimmy_scripts/yt_serve.py"
 local SERVE_PORT = 8767

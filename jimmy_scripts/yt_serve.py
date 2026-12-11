@@ -3,7 +3,7 @@
 
 為什麼需要這支：公開摘要庫在 GitHub Pages（全世界可讀），所以
 **會員影片摘要不能放上去**（付費牆內容）。這支把兩邊合併成一份索引，
-只在 Tailscale 的私有網路上提供，手機在外面也連得到，但沒有公開網址。
+只在本機提供（2026-12-12 Tailscale 已移除）。
 
     /            合併索引（公開庫 ＋ 會員庫，會員標「🔒會員」）
     /pub/…       jimmy_scripts/yt_summaries/（＝公開庫，含四個頻道專屬頁）
@@ -11,12 +11,11 @@
 
 用法
 ----
-    python3 yt_serve.py            # 綁 Tailscale IP（沒有就只綁 127.0.0.1）
+    python3 yt_serve.py                     # 只綁 127.0.0.1
     python3 yt_serve.py --port 8767 --any   # --any 連區網也能連（預設不開）
 
-⚠ 綁定位址刻意**不是** 0.0.0.0：預設只綁 Tailscale 介面與 127.0.0.1，
-   所以同一個咖啡廳 Wi-Fi 的人連不到。tailnet 內的流量由 WireGuard 加密，
-   站本身走 http 沒關係。
+⚠ 綁定位址刻意**不是** 0.0.0.0：預設只綁 127.0.0.1，所以同一個咖啡廳
+   Wi-Fi 的人連不到——這裡面有會員影片摘要。
 ⚠ 這支只讀檔、不寫檔，也不列出上面兩個目錄以外的任何路徑。
 """
 from __future__ import annotations
@@ -25,12 +24,6 @@ import argparse
 import html
 import json
 import re
-import os
-import socket
-import subprocess
-import sys
-import threading
-import time
 from datetime import datetime
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -158,72 +151,20 @@ class Handler(SimpleHTTPRequestHandler):
         pass        # 不要每個請求印一行,日誌會被縮圖洗掉
 
 
-def tailscale_ip() -> str | None:
-    """取本機的 tailnet IP（100.x.y.z）。沒有 Tailscale 就回 None。"""
-    for cmd in (["tailscale", "ip", "-4"],
-                ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "ip", "-4"]):
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
-            ip = r.stdout.strip().splitlines()[0] if r.stdout.strip() else ""
-            if re.match(r"^100\.\d+\.\d+\.\d+$", ip):
-                return ip
-        except Exception:
-            continue
-    return None
-
-
 def main():
     ap = argparse.ArgumentParser(description="摘要庫私有閱讀站")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--any", action="store_true",
-                    help="綁 0.0.0.0（區網也能連）。預設只綁 Tailscale 與 127.0.0.1")
+                    help="綁 0.0.0.0（同一區網都能連）。預設只綁 127.0.0.1")
     a = ap.parse_args()
 
-    ts = tailscale_ip()
-    # ⚠ tailnet IP 與 127.0.0.1 **兩個都要綁**:只綁 tailnet 的話,
-    #   Mac 上原本的 http://127.0.0.1:8767/ 會失效（2026-12-12 實測踩到）。
-    #   刻意不用 0.0.0.0 代勞 —— 那會連區網的人也看得到。
-    if a.any:
-        hosts = ["0.0.0.0"]
-    else:
-        hosts = ([ts] if ts else []) + ["127.0.0.1"]
-        if not ts:
-            print("⚠ 找不到 Tailscale（未安裝或未登入）→ 只綁 127.0.0.1，手機連不到。")
-    host = hosts[0]
+    # 2026-12-12 起只綁 127.0.0.1（Tailscale 已移除）。
+    # 要從手機看,走的是另一條路（雲端私有託管），不是這支。
+    # ⚠ 刻意不預設 0.0.0.0:會員影片摘要在這裡面,咖啡廳 Wi-Fi 不該看得到。
+    host = "0.0.0.0" if a.any else "127.0.0.1"
+    httpd = ThreadingHTTPServer((host, a.port), Handler)
 
-    servers = []
-    for h in hosts:
-        try:
-            servers.append(ThreadingHTTPServer((h, a.port), Handler))
-        except OSError as e:
-            # 某一個位址綁不起來不該拖垮另一個（例如 tailnet 介面正在重連）
-            print(f"⚠ 綁 {h}:{a.port} 失敗（{e}）", flush=True)
-    if not servers:
-        sys.exit(f"沒有任何位址綁得起來（port {a.port}）")
-    for s in servers[1:]:
-        threading.Thread(target=s.serve_forever, daemon=True).start()
-    httpd = servers[0]
-
-    # ⚠ 假綠燈守門:綁定位址是啟動那一刻決定的。若之後 Tailscale 才登入
-    #   （或 tailnet IP 變了）,站仍在 127.0.0.1 上活得好好的、healthz 照樣 200,
-    #   **但手機連不到**,而看守程式會以為一切正常。
-    #   所以自己定期回頭看一眼:該綁的位址變了就結束,交給看守重新啟動。
-    if not a.any:
-        def rebind_guard():
-            while True:
-                time.sleep(60)
-                want = ([tailscale_ip()] if tailscale_ip() else []) + ["127.0.0.1"]
-                if want != hosts:
-                    print(f"↻ 應綁定的位址由 {hosts} 變成 {want}，結束以便重新啟動",
-                          flush=True)
-                    os._exit(0)
-        threading.Thread(target=rebind_guard, daemon=True).start()
-
-    print(f"🔒 摘要庫私有站：http://127.0.0.1:{a.port}/　（綁 {'、'.join(hosts)}）")
-    if ts:
-        name = socket.gethostname().split(".")[0]
-        print(f"   手機（已登入同一個 tailnet）：http://{ts}:{a.port}/"
-              f"　或 http://{name}:{a.port}/")
+    print(f"🔒 摘要庫私有站：http://{host}:{a.port}/")
     print(f"   公開庫 {len(pub_entries())} 部、會員庫 {len(priv_entries())} 部")
     try:
         httpd.serve_forever()
