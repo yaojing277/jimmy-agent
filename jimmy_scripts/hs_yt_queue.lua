@@ -74,11 +74,45 @@ function M.runNow(manual)
   if manual then hs.alert.show("摘要佇列：開始取件…") end
 end
 
-M.timer = hs.timer.doEvery(INTERVAL, function() M.runNow(false) end)
+-- ── 摘要庫私有閱讀站（yt_serve.py）──────────────────────────
+-- 公開庫在 GitHub Pages（全世界可讀）,所以會員影片摘要不能放上去。
+-- 這個站只綁 Tailscale 介面,手機在外面也連得到,但沒有公開網址。
+-- ⚠ 同樣不能用 launchd（TCC 讀不到 ~/Downloads）,所以也掛在這裡。
+local SERVE      = "/Users/jimmy/Downloads/jimmy-agent/jimmy_scripts/yt_serve.py"
+local SERVE_PORT = 8767
+local serveTask  = nil
+
+local function serveAlive()
+  -- 用 healthz 判斷「真的在服務」,不是只看 task 還在
+  --（process 活著但卡住的狀況,只看 isRunning 會是假綠燈）
+  local _, ok = hs.execute(string.format(
+    "/usr/bin/curl -s -m 2 -o /dev/null http://127.0.0.1:%d/healthz", SERVE_PORT))
+  return ok
+end
+
+function M.ensureServe()
+  if serveAlive() then return end
+  if serveTask and serveTask:isRunning() then serveTask:terminate() end
+  local cmd = string.format(
+    "export PATH=\"$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH\" && "
+    .. "/usr/bin/python3 -u -W ignore %q --port %d 2>&1", SERVE, SERVE_PORT)
+  serveTask = hs.task.new("/bin/zsh", function(rc, out, err)
+    log("閱讀站結束 rc=" .. tostring(rc) .. "\n" .. (out or "") .. (err or ""))
+    serveTask = nil
+  end, {"-lc", cmd})
+  serveTask:start()
+  log("閱讀站已啟動（port " .. SERVE_PORT .. "）")
+end
+
+M.timer = hs.timer.doEvery(INTERVAL, function()
+  M.ensureServe()
+  M.runNow(false)
+end)
 -- ⚠ timer 要存在模組的欄位上,不能用區域變數 —— 會被 GC 掉而靜默停擺
 --   （claude_hotkey 那支踩過同一個坑）。
 
 M.hotkey = hs.hotkey.bind({"ctrl", "alt", "cmd"}, "y", function() M.runNow(true) end)
 
-log("hs_yt_queue 已載入（每 " .. INTERVAL .. " 秒取件一次,⌃⌥⌘Y 立即取件）")
+M.ensureServe()   -- 載入時就把閱讀站帶起來,不必等第一個週期
+log("hs_yt_queue 已載入（每 " .. INTERVAL .. " 秒取件一次,⌃⌥⌘Y 立即取件,閱讀站 port 8767）")
 return M
