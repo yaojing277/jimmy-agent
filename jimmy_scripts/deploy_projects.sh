@@ -28,6 +28,12 @@ FILES=(
 DIRS=(
   yt_summaries
 )
+# ../docs/ 裡要公開的文件 → 線上 docs/（逐一列出、不整個資料夾同步，避免私人文件跟著上線）
+# 頁內連結請寫完整網址：本機的 docs/ 在上一層，相對路徑兩邊對不起來
+DOCS=(
+  tv_cast_guide.html
+)
+DOCS_DIR="$SCRIPT_DIR/../docs"
 
 echo "=== 專案總覽頁 部署 ==="
 
@@ -37,6 +43,9 @@ for f in "${FILES[@]}"; do
 done
 for d in "${DIRS[@]}"; do
   [ -d "$SCRIPT_DIR/$d" ] || { echo "✗ 找不到目錄 $SCRIPT_DIR/$d"; exit 1; }
+done
+for f in "${DOCS[@]}"; do
+  [ -f "$DOCS_DIR/$f" ] || { echo "✗ 找不到 $DOCS_DIR/$f"; exit 1; }
 done
 
 # 1. repo 不存在就自動建立
@@ -75,6 +84,10 @@ for f in "${FILES[@]}"; do
 done
 for d in "${DIRS[@]}"; do
   rsync -a --delete "$SCRIPT_DIR/$d/" "$DEPLOY_DIR/$d/"
+done
+mkdir -p "$DEPLOY_DIR/docs"
+for f in "${DOCS[@]}"; do
+  cp "$DOCS_DIR/$f" "$DEPLOY_DIR/docs/$f"
 done
 # GitHub Pages 首頁：projects.html 另存一份 index.html
 cp "$SCRIPT_DIR/projects.html" "$DEPLOY_DIR/index.html"

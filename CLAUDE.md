@@ -36,7 +36,7 @@
 - **文件**（說明頁、教學、報告、整理稿等給人看的 HTML／Markdown／PDF）**預設存放於 `/Users/jimmy/Downloads/jimmy-agent/docs/`**（2026-12-13 起）
 - 其他由 Claude 建立的檔案（腳本、程式用到的網頁與設定），**一律存放於 `/Users/jimmy/Downloads/jimmy-agent/jimmy_scripts/`**
 - 既有文件**留在 `jimmy_scripts/` 不搬**：`projects.html`、兩份 devlog、README 等被部署腳本與排程以固定路徑引用
-- ⚠ 本 repo 是 Public，`docs/` 一經提交就公開；含個人財務或帳戶資料的文件要先加進 `.gitignore`
+- ⚠ 本 repo 是 Public，`docs/` 一經提交就公開；含個人財務或帳戶資料的文件要先加進 `.gitignore`。要放上總覽網站，把檔名加進 `deploy_projects.sh` 的 `DOCS`，`projects.html` 的連結寫完整網址（`…/projects/docs/檔名`）
 
 ## 開發偏好
 

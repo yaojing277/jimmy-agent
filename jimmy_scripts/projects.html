@@ -924,6 +924,15 @@
     </div>
 
     <div class="tool-item">
+      <div class="tool-icon">🛋️</div>
+      <div class="tool-info">
+        <div class="tool-name">電視推播與手機遙控</div>
+        <div class="tool-desc">tv_cast.py · 終端機打 <code>tv</code> 把影片送上電視，手機開網頁快轉、暫停</div>
+        <a class="link-btn" style="margin-top:8px" href="https://yaojing277.github.io/projects/docs/tv_cast_guide.html" target="_blank">📖 原理圖解</a>
+      </div>
+    </div>
+
+    <div class="tool-item">
       <div class="tool-icon">📺</div>
       <div class="tool-info">
         <div class="tool-name">YouTube 頻道通知</div>
@@ -1016,7 +1025,8 @@
           ⏩ <b>快轉／倒轉</b>：遙控器按鍵只有電視收得到，改由 Mac 送 DLNA <code>Seek</code>——播放中的終端機按方向鍵，或 <code>tv ff</code>／<code>rw</code>／<code>seek</code>，已在電視上實測。<br>
           📱 <b>手機遙控網頁</b>：播放期間自動開啟，<code>tv remote</code> 掃 QR 碼連上，可拖曳進度、快轉倒轉、暫停與停止。過程中抓到電視<b>暫停時會把位置回報成 0</b>，會讓暫停中的快轉從頭算起，改由 Mac 記住最後位置。<br>
           🔧 <b>修正「遙控用一次就失靈」</b>：部分網站的影片是分段式 MP4，這台電視一跳轉就永久卡在切換中，之後的指令<b>回覆成功卻全被忽略</b>。以同一內容的兩種封裝對照確認後，改為推送前自動重新封裝（畫質不變），並等電視就緒才送指令。<br>
-          🔍 同時加上<b>電視抓檔紀錄</b>：40 MB 的短片實際送出約 25 倍流量。電視會開出大量「要到檔尾」的請求又中途切斷，而影音交錯正常，並非檔案問題；流量每 10 秒大致固定、不隨播放累積。<b>長片尚未實測。</b></td>
+          🔍 同時加上<b>電視抓檔紀錄</b>：40 MB 的短片實際送出約 25 倍流量。電視會開出大量「要到檔尾」的請求又中途切斷，而影音交錯正常，並非檔案問題；流量每 10 秒大致固定、不隨播放累積。<b>長片尚未實測。</b><br>
+          📖 <a href="https://yaojing277.github.io/projects/docs/tv_cast_guide.html" target="_blank" style="color:inherit">原理圖解：影片怎麼到電視上、手機怎麼控制</a></td>
         </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-12</td>
