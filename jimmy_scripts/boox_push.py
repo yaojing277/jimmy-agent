@@ -23,6 +23,7 @@ import json
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import boox
@@ -116,11 +117,52 @@ def push_one(target, local, subdir):
 
 # ---------- YouTube 摘要 ----------
 
-def yt_items():
+def yt_items(fetch=True):
     items = json.loads((YT_DIR / "summaries.json").read_text(encoding="utf-8"))
+    for i, it in enumerate(items):
+        it["_seq"] = i          # 摘要庫登記順序：同一天多部時，後登記的視為較新
     items = [it for it in items if (YT_DIR / it["file"]).exists()]
-    items.sort(key=lambda it: it.get("date", ""), reverse=True)
+    load_upload_dates(items, fetch=fetch)
+    items.sort(key=lambda it: (yt_date(it), it["_seq"]), reverse=True)
     return items
+
+
+UPLOAD_DATES = CACHE / "yt_upload_dates.json"
+
+
+def load_upload_dates(items, fetch=True):
+    """影片上架日（yt-dlp 取得、快取）；抓不到的不快取，下次再試，期間退回摘要日。"""
+    cache = json.loads(UPLOAD_DATES.read_text()) if UPLOAD_DATES.exists() else {}
+    missing = [it["video_id"] for it in items if it["video_id"] not in cache]
+    if fetch and missing:
+        print(f"查影片上架日：{len(missing)} 部")
+
+        def one(vid):
+            try:
+                r = subprocess.run(["yt-dlp", "--skip-download", "--no-warnings", "--print", "%(upload_date)s",
+                                    f"https://www.youtube.com/watch?v={vid}"],
+                                   capture_output=True, text=True, timeout=90)
+                d = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ""
+                return vid, (f"{d[:4]}-{d[4:6]}-{d[6:8]}" if re.fullmatch(r"\d{8}", d) else None)
+            except Exception:  # noqa: BLE001
+                return vid, None
+
+        with ThreadPoolExecutor(3) as ex:
+            for vid, d in ex.map(one, missing):
+                if d:
+                    cache[vid] = d
+        CACHE.mkdir(parents=True, exist_ok=True)
+        UPLOAD_DATES.write_text(json.dumps(cache, indent=1) + "\n")
+        n_fail = sum(1 for v in missing if v not in cache)
+        if n_fail:
+            print(f"  ⚠ {n_fail} 部抓不到上架日，暫用摘要日（下次再試）")
+    for it in items:
+        it["_upload"] = cache.get(it["video_id"])
+
+
+def yt_date(it):
+    """檔名與排序用的日期＝影片上架日；抓不到才退回摘要日。"""
+    return it.get("_upload") or it.get("date") or ""
 
 
 def yt_channel(it):
@@ -130,7 +172,7 @@ def yt_channel(it):
 
 def yt_pdf_name(it):
     # 頻道已是資料夾，檔名只留「日期 標題」
-    return safe_name(f"{it.get('date','')} {it.get('title','')}") + ".pdf"
+    return safe_name(f"{yt_date(it)} {it.get('title','')}") + ".pdf"
 
 
 def yt_key(it):
@@ -139,6 +181,40 @@ def yt_key(it):
 
 def yt_cache(it):
     return CACHE / "yt" / yt_channel(it) / yt_pdf_name(it)
+
+
+def yt_mtime(it):
+    """閱讀器上的檔案修改時間＝影片上架日（同日依登記順序錯開 1 分鐘），讓「依日期排序」＝依上架日。"""
+    seq = it.get("_seq", 0) % 900
+    return f"{yt_date(it) or '2026-01-01'} {8 + seq // 60:02d}:{seq % 60:02d}:00"
+
+
+def set_mtimes(target, items):
+    """一次 shell 把全部檔案的修改時間設好（冪等；adb push 會帶本機轉檔時間，故推完要重設）。"""
+    cmds = []
+    for it in items:
+        rpath = f"{REMOTE_ROOT}/{YT_REMOTE}/{yt_channel(it)}/{yt_pdf_name(it)}".replace("'", "'\\''")
+        cmds.append(f"[ -f '{rpath}' ] && touch -m -d '{yt_mtime(it)}' '{rpath}'")
+    for i in range(0, len(cmds), 40):          # 分批，避免指令列過長
+        boox.adb("-s", target, "shell", "; ".join(cmds[i:i + 40]) + "; true", timeout=60)
+
+
+def prune_stale(target, items, st):
+    """檔名規則改變（或標題被改）後，舊名的檔案會留在閱讀器上。
+    只刪「狀態檔記載為本工具推過、且現在已無對應摘要」的路徑，從不碰其他檔案。"""
+    live = {yt_key(it) for it in items}
+    stale = [k for k in st if k.startswith("yt/") and k not in live]
+    for k in stale:
+        rpath = f"{REMOTE_ROOT}/{YT_REMOTE}/{k[3:]}"
+        r = boox.adb("-s", target, "shell", f"rm -f '{rpath}'")
+        if r.returncode == 0:
+            st.pop(k)
+            old = CACHE / "yt" / k[3:]
+            if old.is_file():
+                old.unlink()
+    if stale:
+        save_state(st)
+        print(f"清除舊檔名：{len(stale)} 份")
 
 
 def render_pdfs(items):
@@ -170,16 +246,17 @@ def render_pdfs(items):
 
 
 def cmd_yt(args):
-    items = yt_items()
-    if args.limit:
-        items = items[: args.limit]
+    all_items = yt_items()
+    items = all_items[: args.limit] if args.limit else all_items
     pairs = render_pdfs(items)
     st = load_state()
     pending = [(it, pdf) for it, pdf in pairs if st.get(yt_key(it)) != md5(pdf)]
     print(f"摘要 {len(pairs)} 部，待推 {len(pending)} 部")
-    if args.dry_run or not pending:
+    if args.dry_run:
         for it, pdf in pending[:20]:
             print(f"  · {pdf.name}")
+        return 0
+    if not pending and not args.retime:
         return 0
     target = connect()
     ok = 0
@@ -190,6 +267,10 @@ def cmd_yt(args):
             save_state(st)          # 逐筆登記：中途斷線也不會重推已成功的
             ok += 1
             print(f"  ✓ {yt_channel(it)}/{pdf.name}")
+    # 清舊檔一律以「全部摘要」比對（--limit 只限制推送範圍），且只在這輪全數成功時才清
+    if ok == len(pending):
+        prune_stale(target, all_items, st)
+    set_mtimes(target, all_items)
     print(f"完成：成功 {ok}／{len(pending)}，閱讀器路徑 {REMOTE_ROOT}/{YT_REMOTE}/")
     return 0 if ok == len(pending) else 1
 
@@ -210,7 +291,7 @@ def cmd_push(args):
 
 def cmd_status(_args):
     st = load_state()
-    items = yt_items()
+    items = yt_items(fetch=False)
     n_pending = sum(1 for it in items
                     if not yt_cache(it).exists() or st.get(yt_key(it)) != md5(yt_cache(it)))
     print(f"YouTube 摘要：{len(items)} 部，已推 {len(items) - n_pending}，待推 {n_pending}")
@@ -241,6 +322,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("yt"); p.add_argument("--limit", type=int); p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--retime", action="store_true", help="沒有待推也重設閱讀器上的檔案時間")
     p = sub.add_parser("push"); p.add_argument("files", nargs="+"); p.add_argument("--dir", default="推送")
     sub.add_parser("status")
     args = ap.parse_args()

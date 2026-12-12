@@ -143,8 +143,16 @@ def cmd_connect(cfg):
               "  python3 boox.py pair <配對埠> <配對碼>")
         return 1
     r = adb("connect", target)
-    print((r.stdout + r.stderr).strip())
     ok = "connected" in r.stdout and "failed" not in r.stdout
+    if not ok and port_open(ip, int(target.rsplit(":", 1)[1])):
+        # 埠用 nc 連得上、adb 卻回 No route to host＝Mac 端 adb 背景服務卡住
+        # （2026-12-12 實測：重啟服務即恢復，閱讀器端完全正常）→ 重啟一次再試
+        print(f"adb 連線失敗（{(r.stdout + r.stderr).strip()}），但埠是通的 → 重啟 adb 背景服務再試")
+        adb("kill-server")
+        adb("start-server", timeout=30)
+        r = adb("connect", target)
+        ok = "connected" in r.stdout and "failed" not in r.stdout
+    print((r.stdout + r.stderr).strip())
     if ok:
         model = adb("-s", target, "shell", "getprop", "ro.product.model").stdout.strip()
         print(f"裝置型號：{model}；之後用 adb -s {target} …")

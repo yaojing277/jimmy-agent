@@ -345,7 +345,7 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 
 `boox.py`／`boox_push.py`（2026-12-12）：**BOOX Go Color 7 第二代電子閱讀器**以 Wi-Fi ADB 連線與「**推書**」。
 - `boox.py find|status|connect|pair`：以 Wi-Fi **隨機 MAC**（非原廠 MAC）找 IP；裝置設定在 `~/.config/boox_device.json`（**MAC 刻意不寫在本檔**）。
-- `boox_push.py yt [--limit N] [--dry-run]`／`push 檔案… [--dir]`／`status`：摘要庫轉淺色 7 吋 PDF 推到 `/sdcard/Books/YouTube摘要/<頻道>/<日期 標題>.pdf`（2026-12-12 起依頻道分資料夾），
+- `boox_push.py yt [--limit N] [--dry-run]`／`push 檔案… [--dir]`／`status`：摘要庫轉淺色 7 吋 PDF 推到 `/sdcard/Books/YouTube摘要/<頻道>/<上架日 標題>.pdf`（2026-12-12 起依頻道分資料夾；日期＝**影片上架日**，yt-dlp 取得並快取，抓不到退回摘要日；閱讀器上的檔案修改時間也設成上架日，名稱或日期降冪＝最新在前；檔名規則變動後 `prune_stale` 只刪狀態檔記載的舊路徑），
   **以閱讀器上的 md5 對本機 md5 才登記**（`.boox_push_state.json`，不進版控）；閱讀器不在線 exit 3、不登記、下次補推。
   `yt_summary.py`／`yt_auto_summary.py` 收尾自動呼叫（`--no-boox` 關閉），推不成功只印一行。
 - ⚠ BOOX 藏起原生開發者選項：ADB 開關在「應用 → 應用管理 → USB 調試模式」，只開放 USB；
