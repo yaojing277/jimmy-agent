@@ -4,8 +4,16 @@
     {
       "name": "static-jimmy-scripts",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "cd /Users/jimmy/Downloads/jimmy-agent/jimmy_scripts && python3 -m http.server 8123"],
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/jimmy/Downloads/jimmy-agent/jimmy_scripts && python3 -m http.server 8123"
+      ],
       "port": 8123
+    },
+    {
+      "name": "chess-vision",
+      "url": "http://localhost:8767",
+      "port": 8767
     }
   ]
 }
