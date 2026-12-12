@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多語系翻譯：從 Karabiner 繁中化到多系統共用翻譯檔</title>
+<style>
+:root{--bg:#f7f6f3;--panel:#fff;--ink:#1f2328;--muted:#5f6670;--line:#e3e1dc;--accent:#2f6feb;--accent-soft:#e8f0fe;
+--code-bg:#f2f1ee;--ok:#1a7f37;--ok-soft:#e6f4ea;--warn:#9a6700;--warn-soft:#fff4d6;--human:#8250df;--human-soft:#f1eafd}
+@media (prefers-color-scheme:dark){:root{--bg:#111315;--panel:#181b1f;--ink:#e6e8eb;--muted:#9aa3ad;--line:#2a2f36;
+--accent:#6ea8fe;--accent-soft:#1b2a44;--code-bg:#1e2227;--ok:#56d364;--ok-soft:#13291a;--warn:#e3b341;--warn-soft:#2d2410;
+--human:#b392f0;--human-soft:#251d38}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1240px;margin:0 auto;gap:40px;padding:40px 28px}
+nav{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-size:14px}
+nav .t{font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:12px;margin-bottom:8px}
+nav ul{list-style:none;margin:0;padding:0}nav li{margin:2px 0}nav li.l3{padding-left:14px}
+nav a{color:var(--muted);text-decoration:none;display:block;padding:3px 8px;border-radius:6px}
+nav a:hover{background:var(--accent-soft);color:var(--ink)}nav li.l2>a{color:var(--ink);font-weight:600;margin-top:10px}
+main{min-width:0}
+h1{font-size:30px;line-height:1.3;margin:0 0 6px}h2{font-size:23px;margin:48px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:32px 0 8px}h4{font-size:16px;margin:24px 0 6px}
+p{margin:10px 0}a{color:var(--accent)}hr{border:0;margin:24px 0}
+.note{background:var(--accent-soft);border-left:3px solid var(--accent);padding:10px 14px;border-radius:0 8px 8px 0;color:var(--ink)}
+main>.note:first-of-type{background:none;border:0;padding:0;color:var(--muted);font-size:14px}
+code{font:13.5px/1.6 "SF Mono",Menlo,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+.code{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;margin:14px 0;overflow:hidden}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.copy{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:2px 10px;cursor:pointer}
+.copy:hover{border-color:var(--accent)}
+pre{margin:0;padding:14px 16px;overflow:auto}pre code{background:none;padding:0;font-size:13px}
+.table-wrap{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--code-bg);font-weight:600;white-space:nowrap}tr:last-child td{border-bottom:0}
+ol,ul{padding-left:24px}li{margin:4px 0}
+.diagram{margin:18px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.diagram svg{width:100%;height:auto;display:block}
+.diagram figcaption{font-size:13.5px;color:var(--muted);margin-top:8px}
+.box rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.box.ok rect{fill:var(--ok-soft);stroke:var(--ok)}.box.warn rect{fill:var(--warn-soft);stroke:var(--warn)}
+.box.human rect{fill:var(--human-soft);stroke:var(--human)}
+.box text{fill:var(--ink);font-size:14px;font-weight:600;text-anchor:middle}
+.box text.sub{fill:var(--muted);font-size:12px;font-weight:400}
+.group rect{fill:var(--accent-soft);stroke:var(--accent);stroke-dasharray:5 4;stroke-width:1.2}
+.group .label{fill:var(--accent);font-size:13px;font-weight:600}
+.edge path{fill:none;stroke:var(--muted);stroke-width:1.6}.edge path.dash{stroke-dasharray:5 4}
+.arrowhead{fill:var(--muted)}
+@media (max-width:900px){.layout{grid-template-columns:1fr;padding:24px 16px}nav{position:static;max-height:none}}
+@media print{nav,.copy{display:none}.layout{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="目錄"><div class="t">目錄</div><ul><li class="l2"><a href="#s1">一句話結論</a></li><li class="l2"><a href="#s2">一、這次的翻譯是怎麼做到的</a></li><li class="l3"><a href="#s3">1. Karabiner 的翻譯架構（翻得動的前提）</a></li><li class="l3"><a href="#s4">2. 這次的流水線</a></li><li class="l3"><a href="#s5">3. 三個值得帶走的教訓</a></li><li class="l2"><a href="#s6">二、多個網頁系統怎麼共用一個翻譯檔</a></li><li class="l3"><a href="#s7">1. 整體架構</a></li><li class="l3"><a href="#s8">2. 四種發佈方式怎麼選</a></li><li class="l3"><a href="#s9">3. 共用規則（照 Karabiner 的設計）</a></li><li class="l3"><a href="#s10">4. 翻譯來源檔格式</a></li><li class="l3"><a href="#s11">5. 編譯與驗證腳本（Python，CI 直接跑）</a></li><li class="l3"><a href="#s12">6. 前端（純 JS，任何框架都能包）</a></li><li class="l3"><a href="#s13">7. 後端（C#，MVC 與 WebForms 共用）</a></li><li class="l3"><a href="#s14">8. 需要線上編輯時：資料庫翻譯表</a></li><li class="l3"><a href="#s15">9. 導入步驟（逐步迭代）</a></li><li class="l3"><a href="#s16">10. 常見地雷</a></li><li class="l2"><a href="#s17">參考</a></li></ul></nav>
+<main>
+<h1>多語系翻譯：從 Karabiner 繁中化到多系統共用翻譯檔</h1>
+<p class="note">2026-12-09 · 以 Karabiner-Elements 17.0.0 繁中化的實作為例，延伸到企業內部多個網頁系統共用一份翻譯檔的架構。</p>
+<h2 id="s1">一句話結論</h2>
+<p>Karabiner 能在一天內加上繁體中文，是因為它把<strong>所有介面文字抽成一份「key → 語言 → 字串」的 JSON 目錄</strong>，程式只認 key。多個網頁系統要共用翻譯，照抄這個設計即可：<strong>一個翻譯來源 repo → 驗證並編譯 → 發佈一份有版本號的 <code>localizations.json</code> → 各系統用同一套查詢規則讀它</strong>。</p>
+<hr>
+<h2 id="s2">一、這次的翻譯是怎麼做到的</h2>
+<h3 id="s3">1. Karabiner 的翻譯架構（翻得動的前提）</h3>
+<div class="table-wrap"><table><thead><tr><th>設計</th><th>內容</th><th>為什麼重要</th></tr></thead><tbody><tr><td>文字與程式分離</td><td>介面上的字串都寫成 key，例如 <code>settings.sidebar.item.profiles</code></td><td>加新語言不必改程式</td></tr><tr><td>依功能拆檔</td><td><code>src/apps/localization/Resources/</code> 下 22 個 JSON，key 前綴＝檔案路徑</td><td>多人分工不衝突；測試會檢查前綴</td></tr><tr><td>一個 key 多種語言</td><td><code>{&quot;en&quot;: &quot;Profiles&quot;, &quot;ja&quot;: &quot;…&quot;, &quot;zh-Hans&quot;: &quot;配置方案&quot;}</code></td><td>缺翻譯時自動退回 <code>en</code></td></tr><tr><td>編譯成單一檔</td><td>22 個檔合併成 1 個 <code>localizations.json</code></td><td>執行期只讀一個檔</td></tr><tr><td><strong>放在 App 外面</strong></td><td>安裝在 <code>/Library/Application Support/org.pqrs/Karabiner-Elements/</code></td><td>換翻譯不破壞程式簽章，App 偵測到檔案變更就自動重新載入</td></tr><tr><td>語言自動對應</td><td>用 macOS 的語言比對：<code>zh-Hant-TW</code> → <code>zh-Hant</code></td><td>選「跟隨系統」也能用到新語言</td></tr><tr><td>具名佔位符</td><td><code>{count}</code>、<code>{name}</code>，替換一次、不再解析</td><td>各語言可以調整語序，也不怕注入</td></tr></tbody></table></div>
+<h3 id="s4">2. 這次的流水線</h3>
+
+<figure class="diagram"><svg viewBox="0 0 760 330" role="img" aria-label="Karabiner 繁中化流水線">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="arrowhead"/></marker></defs>
+<g class="box"><rect x="20" y="20" width="200" height="56" rx="10"/><text x="120" y="44">官方 22 個來源檔</text><text x="120" y="63" class="sub">釘 commit e46de93</text></g>
+<g class="box"><rect x="280" y="20" width="200" height="56" rx="10"/><text x="380" y="44">OpenCC s2twp</text><text x="380" y="63" class="sub">簡→繁＋台灣用語</text></g>
+<g class="box"><rect x="540" y="20" width="200" height="56" rx="10"/><text x="640" y="44">用語修正表</text><text x="640" y="63" class="sub">約 70 條＋正規式</text></g>
+<g class="box warn"><rect x="540" y="134" width="200" height="56" rx="10"/><text x="640" y="158">結構驗證</text><text x="640" y="177" class="sub">佔位符／識別字／換行數</text></g>
+<g class="box"><rect x="280" y="134" width="200" height="56" rx="10"/><text x="380" y="158">格式化＋編譯</text><text x="380" y="177" class="sub">localizations.json</text></g>
+<g class="box"><rect x="20" y="134" width="200" height="56" rx="10"/><text x="120" y="158">安裝到外部位置</text><text x="120" y="177" class="sub">App 自動重新載入</text></g>
+<g class="box ok"><rect x="20" y="250" width="200" height="56" rx="10"/><text x="120" y="274">截圖實測</text><text x="120" y="293" class="sub">含「跟隨系統」</text></g>
+<g class="box human"><rect x="280" y="250" width="460" height="56" rx="10"/><text x="510" y="274">人工決定有爭議的用語 → 回到修正表重跑</text><text x="510" y="293" class="sub">review.md：暫留／App／複雜修改／設定精靈</text></g>
+<g class="edge"><path d="M220 48H276" marker-end="url(#a1)"/><path d="M480 48H536" marker-end="url(#a1)"/><path d="M640 76V130" marker-end="url(#a1)"/><path d="M540 162H484" marker-end="url(#a1)"/><path d="M280 162H224" marker-end="url(#a1)"/><path d="M120 190V246" marker-end="url(#a1)"/><path d="M220 278H276" marker-end="url(#a1)"/><path d="M740 278H752V48H744" class="dash" marker-end="url(#a1)"/></g>
+</svg><figcaption>驗證失敗就停在第 4 步，不會產出檔案；人工決定改的是修正表，整條流水線重跑，可重現。</figcaption></figure>
+
+<div class="table-wrap"><table><thead><tr><th>步驟</th><th>做法</th><th>產出／結果</th></tr></thead><tbody><tr><td>1. 取來源</td><td>從 GitHub 下載 <code>src/apps/localization</code>，釘在 commit <code>e46de93</code></td><td>可重現</td></tr><tr><td>2. 機器轉換</td><td>以既有 <code>zh-Hans</code> 為底稿，OpenCC <code>s2twp</code></td><td>1,142 條初稿</td></tr><tr><td>3. 用語修正</td><td>依序套用替換表；官方名稱直接讀 macOS 27 內建的 <code>zh_TW</code> 字串表</td><td>「完全取用磁碟」「裝置控制和資料取用」「暫留按鍵」皆對齊系統</td></tr><tr><td>4. 驗證</td><td>每條比對 <code>{佔位符}</code>、英文識別字、換行數</td><td>1,142/1,142 通過</td></tr><tr><td>5. 格式化</td><td>依官方 <code>localizations.py</code> 的規則重寫一份（不執行下載的程式碼）</td><td>diff 只有新增行（+1,256／−0）</td></tr><tr><td>6. 安裝實測</td><td>裝到外部翻譯檔位置，App 自動重新載入</td><td>側邊欄、各頁、Auto 模式皆為繁中</td></tr><tr><td>7. 人工決定</td><td>4 類有爭議的用語由人決定</td><td>暫留／App／複雜修改／設定精靈</td></tr></tbody></table></div>
+<h3 id="s5">3. 三個值得帶走的教訓</h3>
+<ol><li><strong>官方譯名去讀系統字串表，不要憑印象。</strong> 初稿把 Full Disk Access 譯成「完整磁碟取用權限」，macOS 實際是「完全取用磁碟」；直接讀 <code>SecurityPrivacyExtension.appex</code> 的 <code>Localizable.loctable</code> 就能查到。</li><li><strong>驗證要比對「沒參與轉換」的東西。</strong> 佔位符、英文識別字、換行數在轉換前後本來就該一模一樣，對不上就一定是轉壞了；拿轉換後的字串去驗證轉換規則則是循環論證。</li><li><strong>機器轉換只能到八成。</strong> 「應用」該是動詞還是 App、「手柄」該是控制器——這種語意判斷要靠人，所以產生器會輸出一份校對清單（<code>review.md</code>）。</li></ol>
+<hr>
+<h2 id="s6">二、多個網頁系統怎麼共用一個翻譯檔</h2>
+<h3 id="s7">1. 整體架構</h3>
+
+<figure class="diagram"><svg viewBox="0 0 760 430" role="img" aria-label="多系統共用翻譯檔架構">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="arrowhead"/></marker></defs>
+<g class="group"><rect x="20" y="14" width="720" height="104" rx="12"/><text x="40" y="38" class="label">i18n-catalog repo（唯一事實來源）</text></g>
+<g class="box"><rect x="40" y="52" width="160" height="50" rx="8"/><text x="120" y="74">shared.json</text><text x="120" y="92" class="sub">按鈕、通用訊息</text></g>
+<g class="box"><rect x="216" y="52" width="160" height="50" rx="8"/><text x="296" y="74">expense/*.json</text><text x="296" y="92" class="sub">報支系統</text></g>
+<g class="box"><rect x="392" y="52" width="160" height="50" rx="8"/><text x="472" y="74">approval/*.json</text><text x="472" y="92" class="sub">簽核流程</text></g>
+<g class="box"><rect x="568" y="52" width="152" height="50" rx="8"/><text x="644" y="74">receipt/*.json</text><text x="644" y="92" class="sub">ReceiptLocator</text></g>
+<g class="box warn"><rect x="250" y="150" width="260" height="56" rx="10"/><text x="380" y="174">CI：build_catalog.py</text><text x="380" y="193" class="sub">驗證 → 合併 → 內容雜湊</text></g>
+<g class="box ok"><rect x="210" y="238" width="340" height="56" rx="10"/><text x="380" y="262">localizations.&lt;hash&gt;.json＋manifest.json</text><text x="380" y="281" class="sub">內部靜態伺服器 / CDN</text></g>
+<g class="box human"><rect x="570" y="150" width="170" height="56" rx="10"/><text x="655" y="174">DB 翻譯表（選用）</text><text x="655" y="193" class="sub">後台改字 → 匯出送 PR</text></g>
+<g class="box"><rect x="20" y="350" width="220" height="56" rx="10"/><text x="130" y="374">前端 JS／SPA</text><text x="130" y="393" class="sub">createI18n → t(key)</text></g>
+<g class="box"><rect x="270" y="350" width="220" height="56" rx="10"/><text x="380" y="374">ASP.NET MVC</text><text x="380" y="393" class="sub">Localizer.T(key, lang)</text></g>
+<g class="box"><rect x="520" y="350" width="220" height="56" rx="10"/><text x="630" y="374">WebForms</text><text x="630" y="393" class="sub">同一個 Localizer</text></g>
+<g class="edge"><path d="M380 118V146" marker-end="url(#a2)"/><path d="M380 206V234" marker-end="url(#a2)"/><path d="M655 150V122" class="dash" marker-end="url(#a2)"/><path d="M300 294L140 346" marker-end="url(#a2)"/><path d="M380 294V346" marker-end="url(#a2)"/><path d="M460 294L620 346" marker-end="url(#a2)"/></g>
+</svg><figcaption>翻譯只在 repo 改；DB 後台改的字也要匯出成 JSON 走同一套 CI，事實來源永遠只有一個。</figcaption></figure>
+
+<h3 id="s8">2. 四種發佈方式怎麼選</h3>
+<div class="table-wrap"><table><thead><tr><th>方式</th><th>做法</th><th>優點</th><th>缺點</th><th>適用</th></tr></thead><tbody><tr><td><strong>A. 中央 JSON＋版本號</strong>（建議）</td><td>CI 產出 <code>localizations.&lt;hash&gt;.json</code>，各系統讀 <code>manifest.json</code> 取目前版本</td><td>改翻譯不必重新部署各系統；前後端同一份</td><td>需一台內部靜態伺服器</td><td>3 個以上系統、前後端都要翻譯</td></tr><tr><td>B. 共用套件</td><td>打包成 NuGet／npm，各系統引用</td><td>版本最明確、可離線</td><td>改一個字要各系統升版部署</td><td>系統少、翻譯很少變</td></tr><tr><td>C. 資料庫翻譯表</td><td>Oracle／SQL Server 一張表，後台可編輯</td><td>業務單位可自行改字</td><td>前端仍需匯出 JSON；要做快取</td><td>需要線上維護翻譯的後台</td></tr><tr><td>D. git submodule</td><td>各 repo 掛同一個子模組</td><td>零基礎建設</td><td>每個系統要手動更新指標</td><td>小團隊、過渡期</td></tr></tbody></table></div>
+<p class="note">建議：<strong>A 為主、C 為輔</strong>——翻譯以 repo 為事實來源，需要讓業務單位改字時，再加一個「DB → 匯出 JSON → 送 PR」的後台流程。</p>
+<h3 id="s9">3. 共用規則（照 Karabiner 的設計）</h3>
+<div class="table-wrap"><table><thead><tr><th>規則</th><th>內容</th></tr></thead><tbody><tr><td>key 命名</td><td><code>&lt;系統&gt;.&lt;頁面&gt;.&lt;用途&gt;</code>，共用的放 <code>shared.</code>；<strong>key 前綴必須等於檔案路徑</strong>（CI 檢查）</td></tr><tr><td>必填語言</td><td>每個 key 一定要有 <code>en</code>（或你指定的基準語言）</td></tr><tr><td>退回順序</td><td>使用者語言 → <code>zh-Hant</code> → <code>en</code> → 直接顯示 key（看得到缺什麼，不會空白）</td></tr><tr><td>佔位符</td><td>只用具名 <code>{name}</code>；<strong>禁止字串拼接</strong>（各語言語序不同）</td></tr><tr><td>替換</td><td>替換一次，代入值不再解析（避免 <code>{x}</code> 被二次展開、<code>%</code> 被當格式）</td></tr><tr><td>語言代碼</td><td>BCP 47：<code>zh-Hant</code>、<code>zh-Hans</code>、<code>en</code>、<code>ja</code>；瀏覽器的 <code>zh-TW</code> 對應到 <code>zh-Hant</code></td></tr><tr><td>版本</td><td>檔名帶內容雜湊（可長期快取），<code>manifest.json</code> 指向目前版本</td></tr></tbody></table></div>
+<h3 id="s10">4. 翻譯來源檔格式</h3>
+<p><code>resources/shared.json</code>：</p>
+<div class="code"><div class="code-head"><span>JSON</span><button type="button" class="copy">複製</button></div><pre><code>{
+    &quot;shared.action.save&quot;: {
+        &quot;en&quot;: &quot;Save&quot;
+        ,&quot;zh-Hant&quot;: &quot;儲存&quot;
+        ,&quot;zh-Hans&quot;: &quot;保存&quot;
+    },
+    &quot;shared.message.records_found&quot;: {
+        &quot;en&quot;: &quot;{count} records found&quot;
+        ,&quot;zh-Hant&quot;: &quot;共找到 {count} 筆資料&quot;
+    }
+}</code></pre></div>
+<p><code>resources/expense/form.json</code>（key 前綴 <code>expense.form.</code> ＝ 路徑 <code>expense/form.json</code>）：</p>
+<div class="code"><div class="code-head"><span>JSON</span><button type="button" class="copy">複製</button></div><pre><code>{
+    &quot;expense.form.submit_confirm&quot;: {
+        &quot;en&quot;: &quot;Submit expense report {no} for approval?&quot;
+        ,&quot;zh-Hant&quot;: &quot;確定送出報支單 {no} 進行簽核？&quot;
+    }
+}</code></pre></div>
+<p class="note">逗號放在行首是 Karabiner 的慣例：新增一種語言只多一行，diff 乾淨、合併不衝突。</p>
+<h3 id="s11">5. 編譯與驗證腳本（Python，CI 直接跑）</h3>
+<p><code>build_catalog.py</code>：</p>
+<div class="code"><div class="code-head"><span>Python</span><button type="button" class="copy">複製</button></div><pre><code>#!/usr/bin/env python3
+&quot;&quot;&quot;合併 resources/**/*.json → dist/localizations.&lt;hash&gt;.json＋manifest.json，任何錯誤即 exit 1。&quot;&quot;&quot;
+import hashlib, json, pathlib, re, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent
+SRC, DIST = ROOT / &quot;resources&quot;, ROOT / &quot;dist&quot;
+BASE_LANG = &quot;en&quot;
+LANG_TAG = re.compile(r&quot;[a-z]{2,8}(?:-[A-Za-z0-9]{1,8})*&quot;)
+PLACEHOLDER = re.compile(r&quot;\{([A-Za-z][A-Za-z0-9_]*)\}&quot;)
+
+
+def no_dup(pairs):
+    seen = {}
+    for k, v in pairs:
+        if k in seen:
+            raise ValueError(f&quot;重複的 key：{k}&quot;)
+        seen[k] = v
+    return seen
+
+
+def main() -&gt; int:
+    catalog, owner, errors = {}, {}, []
+    for path in sorted(SRC.rglob(&quot;*.json&quot;)):
+        rel = path.relative_to(SRC).with_suffix(&quot;&quot;)
+        prefix = &quot;.&quot;.join(rel.parts) + &quot;.&quot;
+        data = json.loads(path.read_text(encoding=&quot;utf-8&quot;), object_pairs_hook=no_dup)
+        for key, tr in data.items():
+            where = f&quot;{path.relative_to(ROOT)}: {key}&quot;
+            if not key.startswith(prefix):
+                errors.append(f&quot;{where} 必須以 {prefix} 開頭&quot;)
+            if key in owner:
+                errors.append(f&quot;{where} 已定義於 {owner[key]}&quot;)
+            owner[key] = path.name
+            if BASE_LANG not in tr:
+                errors.append(f&quot;{where} 缺基準語言 {BASE_LANG}&quot;)
+                continue
+            base_ph = sorted(PLACEHOLDER.findall(tr[BASE_LANG]))
+            for lang, text in tr.items():
+                if not LANG_TAG.fullmatch(lang) or not isinstance(text, str):
+                    errors.append(f&quot;{where} 語言 {lang!r} 不合法&quot;)
+                elif sorted(PLACEHOLDER.findall(text)) != base_ph:
+                    errors.append(f&quot;{where} [{lang}] 佔位符與 {BASE_LANG} 不一致&quot;)
+            catalog[key] = dict(sorted(tr.items(), key=lambda kv: (kv[0] != BASE_LANG, kv[0])))
+
+    if errors:
+        print(&quot;❌ 驗證失敗：&quot;, *errors, sep=&quot;\n  &quot;)
+        return 1
+
+    body = json.dumps(dict(sorted(catalog.items())), ensure_ascii=False, indent=2) + &quot;\n&quot;
+    digest = hashlib.sha256(body.encode()).hexdigest()[:12]
+    DIST.mkdir(exist_ok=True)
+    (DIST / f&quot;localizations.{digest}.json&quot;).write_text(body, encoding=&quot;utf-8&quot;)
+    (DIST / &quot;localizations.json&quot;).write_text(body, encoding=&quot;utf-8&quot;)  # 給後端讀固定路徑
+    langs = sorted({l for tr in catalog.values() for l in tr})
+    coverage = {l: sum(l in tr for tr in catalog.values()) for l in langs}
+    (DIST / &quot;manifest.json&quot;).write_text(json.dumps(
+        {&quot;version&quot;: digest, &quot;file&quot;: f&quot;localizations.{digest}.json&quot;,
+         &quot;keys&quot;: len(catalog), &quot;coverage&quot;: coverage}, ensure_ascii=False, indent=2) + &quot;\n&quot;,
+        encoding=&quot;utf-8&quot;)
+    print(f&quot;✅ {len(catalog)} 個 key，版本 {digest}，覆蓋率 {coverage}&quot;)
+    return 0
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre></div>
+<h3 id="s12">6. 前端（純 JS，任何框架都能包）</h3>
+<p><code>i18n.js</code>：</p>
+<div class="code"><div class="code-head"><span>JavaScript</span><button type="button" class="copy">複製</button></div><pre><code>// 與 Karabiner 相同的查詢規則：語言比對 → 退回鏈 → 具名佔位符只替換一次
+const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9_]*)\}/g;
+
+export function resolveLanguage(available, preferred = navigator.languages) {
+  const alias = { &quot;zh-TW&quot;: &quot;zh-Hant&quot;, &quot;zh-HK&quot;: &quot;zh-Hant&quot;, &quot;zh-MO&quot;: &quot;zh-Hant&quot;,
+                  &quot;zh-CN&quot;: &quot;zh-Hans&quot;, &quot;zh-SG&quot;: &quot;zh-Hans&quot; };
+  for (const raw of preferred) {
+    const tag = alias[raw] ?? raw;
+    const hit = available.find(l =&gt; tag === l || tag.startsWith(l + &quot;-&quot;));
+    if (hit) return hit;
+  }
+  return available.includes(&quot;zh-Hant&quot;) ? &quot;zh-Hant&quot; : &quot;en&quot;;
+}
+
+export async function createI18n({ baseUrl, lang, fallback = [&quot;zh-Hant&quot;, &quot;en&quot;] }) {
+  const manifest = await (await fetch(`${baseUrl}/manifest.json`, { cache: &quot;no-cache&quot; })).json();
+  const catalog = await (await fetch(`${baseUrl}/${manifest.file}`)).json(); // 檔名含雜湊，可長期快取
+  const languages = [...new Set(Object.values(catalog).flatMap(Object.keys))].sort();
+  const current = lang ?? resolveLanguage(languages);
+  const chain = [current, ...fallback.filter(l =&gt; l !== current)];
+
+  function t(key, args = {}) {
+    const tr = catalog[key];
+    if (!tr) return key;                                 // 缺 key：顯示 key，一眼看出漏了什麼
+    const found = chain.find(l =&gt; tr[l] != null);
+    const template = found ? tr[found] : key;
+    return template.replace(PLACEHOLDER, (m, name) =&gt;    // 只替換一次，代入值不再解析
+      Object.prototype.hasOwnProperty.call(args, name) ? String(args[name]) : m);
+  }
+  return { t, lang: current, languages, version: manifest.version };
+}</code></pre></div>
+<p>使用：</p>
+<div class="code"><div class="code-head"><span>HTML</span><button type="button" class="copy">複製</button></div><pre><code>&lt;script type=&quot;module&quot;&gt;
+  import { createI18n } from &quot;/static/i18n.js&quot;;
+  const i18n = await createI18n({ baseUrl: &quot;https://i18n.intra.example/catalog&quot; });
+  document.querySelectorAll(&quot;[data-i18n]&quot;).forEach(el =&gt; { el.textContent = i18n.t(el.dataset.i18n); });
+  console.log(i18n.t(&quot;shared.message.records_found&quot;, { count: 42 })); // 共找到 42 筆資料
+&lt;/script&gt;
+&lt;button data-i18n=&quot;shared.action.save&quot;&gt;&lt;/button&gt;</code></pre></div>
+<h3 id="s13">7. 後端（C#，MVC 與 WebForms 共用）</h3>
+<p><code>Localizer.cs</code>（.NET Framework 4.x 與 .NET 6+ 皆可，用 Newtonsoft.Json）：</p>
+<div class="code"><div class="code-head"><span>C#</span><button type="button" class="copy">複製</button></div><pre><code>using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using Newtonsoft.Json;
+
+public sealed class Localizer : IDisposable
+{
+    private static readonly Regex Placeholder = new Regex(@&quot;\{([A-Za-z][A-Za-z0-9_]*)\}&quot;, RegexOptions.Compiled);
+    private readonly string _path;
+    private readonly string[] _fallback;
+    private readonly FileSystemWatcher _watcher;
+    private Dictionary&lt;string, Dictionary&lt;string, string&gt;&gt; _catalog;
+
+    public Localizer(string path, params string[] fallback)
+    {
+        _path = path;
+        _fallback = fallback.Length &gt; 0 ? fallback : new[] { &quot;zh-Hant&quot;, &quot;en&quot; };
+        Reload();
+        _watcher = new FileSystemWatcher(Path.GetDirectoryName(path), Path.GetFileName(path))
+        { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName, EnableRaisingEvents = true };
+        _watcher.Changed += (s, e) =&gt; SafeReload();
+        _watcher.Created += (s, e) =&gt; SafeReload();
+        _watcher.Renamed += (s, e) =&gt; SafeReload();
+    }
+
+    public IReadOnlyCollection&lt;string&gt; Languages =&gt;
+        Volatile.Read(ref _catalog).Values.SelectMany(t =&gt; t.Keys).Distinct().OrderBy(l =&gt; l).ToList();
+
+    public string T(string key, string lang, IDictionary&lt;string, object&gt; args = null)
+    {
+        var catalog = Volatile.Read(ref _catalog);
+        if (!catalog.TryGetValue(key, out var tr)) return key;
+        string template = null;
+        foreach (var l in new[] { lang }.Concat(_fallback))
+            if (l != null &amp;&amp; tr.TryGetValue(l, out template)) break;
+        if (template == null) return key;
+        if (args == null || args.Count == 0) return template;
+        return Placeholder.Replace(template, m =&gt;
+            args.TryGetValue(m.Groups[1].Value, out var v) ? Convert.ToString(v) : m.Value);
+    }
+
+    private void Reload()
+    {
+        var json = File.ReadAllText(_path);
+        var parsed = JsonConvert.DeserializeObject&lt;Dictionary&lt;string, Dictionary&lt;string, string&gt;&gt;&gt;(json);
+        if (parsed == null || parsed.Count == 0) throw new InvalidDataException(&quot;翻譯檔是空的&quot;);
+        Volatile.Write(ref _catalog, parsed);          // 整份替換，讀取端不加鎖
+    }
+
+    private void SafeReload()
+    {
+        for (var i = 0; i &lt; 5; i++)
+        {
+            try { Thread.Sleep(200); Reload(); return; }
+            catch (IOException) { }                        // 檔案還在寫入，稍後重試
+            catch (JsonException) { return; }              // 壞檔：保留舊版，不讓網站掛掉
+            catch (InvalidDataException) { return; }
+        }
+    }
+
+    public void Dispose() =&gt; _watcher.Dispose();
+}</code></pre></div>
+<p>註冊與使用：</p>
+<div class="code"><div class="code-head"><span>C#</span><button type="button" class="copy">複製</button></div><pre><code>// MVC：Global.asax 或 Startup
+public static class I18n
+{
+    public static readonly Localizer Current =
+        new Localizer(@&quot;D:\shared\i18n\localizations.json&quot;, &quot;zh-Hant&quot;, &quot;en&quot;);
+}
+
+// Controller / Razor
+ViewBag.Title = I18n.Current.T(&quot;expense.form.title&quot;, &quot;zh-Hant&quot;);
+@I18n.Current.T(&quot;shared.message.records_found&quot;, &quot;zh-Hant&quot;, new Dictionary&lt;string, object&gt; { [&quot;count&quot;] = Model.Count })
+
+// WebForms code-behind
+btnSave.Text = I18n.Current.T(&quot;shared.action.save&quot;, (string)Session[&quot;Lang&quot;] ?? &quot;zh-Hant&quot;);</code></pre></div>
+<p class="note">後端讀<strong>固定路徑</strong>的 <code>localizations.json</code>（部署時由 CI 覆寫），前端讀<strong>帶雜湊</strong>的檔名——同一份內容，兩種快取策略。</p>
+<h3 id="s14">8. 需要線上編輯時：資料庫翻譯表</h3>
+<p>Oracle：</p>
+<div class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">複製</button></div><pre><code>CREATE TABLE I18N_TEXT (
+    TEXT_KEY    VARCHAR2(200)   NOT NULL,
+    LANG        VARCHAR2(16)    NOT NULL,
+    TEXT        NVARCHAR2(2000) NOT NULL,
+    UPDATED_BY  VARCHAR2(50),
+    UPDATED_AT  DATE DEFAULT SYSDATE NOT NULL,
+    CONSTRAINT PK_I18N_TEXT PRIMARY KEY (TEXT_KEY, LANG)
+);</code></pre></div>
+<p>SQL Server：</p>
+<div class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">複製</button></div><pre><code>CREATE TABLE dbo.I18N_TEXT (
+    TEXT_KEY    VARCHAR(200)   NOT NULL,
+    LANG        VARCHAR(16)    NOT NULL,
+    TEXT        NVARCHAR(2000) NOT NULL,
+    UPDATED_BY  VARCHAR(50)    NULL,
+    UPDATED_AT  DATETIME2      NOT NULL CONSTRAINT DF_I18N_TEXT_UPDATED DEFAULT SYSDATETIME(),
+    CONSTRAINT PK_I18N_TEXT PRIMARY KEY (TEXT_KEY, LANG)
+);
+
+-- 找出缺繁中的 key（以 en 為基準）
+SELECT e.TEXT_KEY
+FROM dbo.I18N_TEXT e
+WHERE e.LANG = &#x27;en&#x27;
+  AND NOT EXISTS (SELECT 1 FROM dbo.I18N_TEXT t WHERE t.TEXT_KEY = e.TEXT_KEY AND t.LANG = &#x27;zh-Hant&#x27;);</code></pre></div>
+<p class="note">DB 改完不要讓各系統直接查表：每晚（或按一下「發佈」）把表匯出成 <code>resources/*.json</code> 送 PR，走同一套 CI 驗證，<strong>事實來源仍只有一個</strong>。</p>
+<h3 id="s15">9. 導入步驟（逐步迭代）</h3>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>步驟</th><th>完成標準</th></tr></thead><tbody><tr><td>1</td><td>建 <code>i18n-catalog</code> repo，先只放 <code>shared.json</code>（按鈕、通用訊息）</td><td>CI 跑 <code>build_catalog.py</code> 通過</td></tr><tr><td>2</td><td>選一個系統（建議報支系統）把寫死的字串改成 <code>T(key)</code></td><td>畫面與原本一字不差</td></tr><tr><td>3</td><td>發佈 <code>dist/</code> 到內部靜態伺服器，後端改讀共用路徑</td><td>改翻譯不需重新部署系統</td></tr><tr><td>4</td><td>第二個系統接入，共用 <code>shared.*</code></td><td>兩系統按鈕用語一致</td></tr><tr><td>5</td><td>加入第二語言（例如 <code>en</code> 或 <code>vi</code>）</td><td>覆蓋率報表 ≥ 95%</td></tr><tr><td>6</td><td>（選用）DB 後台 → 匯出 → PR</td><td>業務單位能自行改字</td></tr></tbody></table></div>
+<h3 id="s16">10. 常見地雷</h3>
+<div class="table-wrap"><table><thead><tr><th>地雷</th><th>症狀</th><th>對策</th></tr></thead><tbody><tr><td>字串拼接 <code>&quot;共&quot; + n + &quot;筆&quot;</code></td><td>換語言後語序錯亂</td><td>一律 <code>{count}</code> 佔位符</td></tr><tr><td>同一句話各系統各寫一份</td><td>「儲存」「存檔」「保存」並存</td><td>先查 <code>shared.*</code> 再新增</td></tr><tr><td>缺翻譯回傳空字串</td><td>畫面一片空白、沒人發現</td><td>退回到 <code>en</code>，最後顯示 key</td></tr><tr><td>前端快取舊翻譯</td><td>改了字使用者看不到</td><td>檔名帶雜湊＋<code>manifest.json</code> 不快取</td></tr><tr><td>壞掉的 JSON 上線</td><td>全站文字變 key</td><td>CI 驗證擋下；後端重載失敗時保留舊版</td></tr><tr><td>機器翻譯直接上線</td><td>「應用」被譯錯語意</td><td>產出校對清單，有爭議的用語由人決定</td></tr></tbody></table></div>
+<hr>
+<h2 id="s17">參考</h2>
+<ul><li>Karabiner-Elements 翻譯來源：<a href="https://github.com/pqrs-org/Karabiner-Elements/tree/main/src/apps/localization">https://github.com/pqrs-org/Karabiner-Elements/tree/main/src/apps/localization</a></li><li>本次產生器：<code>jimmy_scripts/karabiner_zh_hant/build_zh_hant.py</code></li><li>BCP 47 語言標籤：<a href="https://www.w3.org/International/articles/language-tags/">https://www.w3.org/International/articles/language-tags/</a></li></ul>
+</main>
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  const t=b.closest('.code').querySelector('pre').innerText;
+  try{await navigator.clipboard.writeText(t);b.textContent='已複製';}catch(e){b.textContent='請手動選取';}
+  setTimeout(()=>b.textContent='複製',1500);}));
+</script>
+</body>
+</html>
