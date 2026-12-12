@@ -32,6 +32,7 @@ DIRS=(
 # 頁內連結請寫完整網址：本機的 docs/ 在上一層，相對路徑兩邊對不起來
 DOCS=(
   tv_cast_guide.html
+  i18n_shared_translation_guide.html
 )
 DOCS_DIR="$SCRIPT_DIR/../docs"
 
