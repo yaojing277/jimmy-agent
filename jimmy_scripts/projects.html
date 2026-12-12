@@ -300,7 +300,7 @@
     <h1>Jimmy 專案總覽</h1>
     <p>個人開發專案、工具程式與自動化腳本</p>
   </div>
-  <div class="last-updated" id="lastUpdated">最後更新：2026-12-12</div>
+  <div class="last-updated" id="lastUpdated">最後更新：2026-12-13</div>
 </header>
 
 <!-- ═══════════════════════════════════════
@@ -1009,6 +1009,15 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-13</td>
+          <td>📺 <b><code>tv_cast.py</code> 新增 <code>yt</code> 指令：網路影片一行推到電視</b>（短指令 <code>tv</code>）。<br>
+          不限 YouTube，自動下載（最高 1080p）→ 檢查編碼，電視解不了的轉成 H.264＋AAC → 推到電視，影片預設存到 <code>~/Downloads/Temp</code>（<code>--keep 資料夾</code> 改存別處、<code>--no-keep</code> 播完刪除）；不給網址就讀剪貼簿，播放期間以 <code>caffeinate</code> 避免 Mac 閒置睡眠。已用 2 分 30 秒的公開授權短片完整播放驗證。<br>
+          ⏩ <b>快轉／倒轉</b>：遙控器按鍵只有電視收得到，改由 Mac 送 DLNA <code>Seek</code>——播放中的終端機按方向鍵，或 <code>tv ff</code>／<code>rw</code>／<code>seek</code>，已在電視上實測。<br>
+          📱 <b>手機遙控網頁</b>：播放期間自動開啟，<code>tv remote</code> 掃 QR 碼連上，可拖曳進度、快轉倒轉、暫停與停止。過程中抓到電視<b>暫停時會把位置回報成 0</b>，會讓暫停中的快轉從頭算起，改由 Mac 記住最後位置。<br>
+          🔧 <b>修正「遙控用一次就失靈」</b>：部分網站的影片是分段式 MP4，這台電視一跳轉就永久卡在切換中，之後的指令<b>回覆成功卻全被忽略</b>。以同一內容的兩種封裝對照確認後，改為推送前自動重新封裝（畫質不變），並等電視就緒才送指令。<br>
+          🔍 同時加上<b>電視抓檔紀錄</b>：40 MB 的短片實際送出約 25 倍流量。電視會開出大量「要到檔尾」的請求又中途切斷，而影音交錯正常，並非檔案問題；流量每 10 秒大致固定、不隨播放累積。<b>長片尚未實測。</b></td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-12</td>
           <td>📚 <b>新增 <code>boox.py</code>／<code>boox_push.py</code>：BOOX 電子閱讀器以 Wi-Fi ADB 連線與「推書」</b>。<br>

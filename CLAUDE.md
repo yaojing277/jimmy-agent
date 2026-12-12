@@ -33,7 +33,10 @@
 
 ## 檔案存放規則
 
-- 所有由 Claude 建立的檔案，**一律存放於 `/Users/jimmy/Downloads/jimmy-agent/jimmy_scripts/`**
+- **文件**（說明頁、教學、報告、整理稿等給人看的 HTML／Markdown／PDF）**預設存放於 `/Users/jimmy/Downloads/jimmy-agent/docs/`**（2026-12-13 起）
+- 其他由 Claude 建立的檔案（腳本、程式用到的網頁與設定），**一律存放於 `/Users/jimmy/Downloads/jimmy-agent/jimmy_scripts/`**
+- 既有文件**留在 `jimmy_scripts/` 不搬**：`projects.html`、兩份 devlog、README 等被部署腳本與排程以固定路徑引用
+- ⚠ 本 repo 是 Public，`docs/` 一經提交就公開；含個人財務或帳戶資料的文件要先加進 `.gitignore`
 
 ## 開發偏好
 
@@ -327,6 +330,14 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 
 `tv_cast.py`（2026-11-27）：以 DLNA 控制區網的 BenQ 智慧電視（推圖片／影片、播放控制、音量），
 電視 IP 不寫死、預設 SSDP 搜尋（可 `--host`／`TV_HOST`）。⚠ 成功判準是**電視有沒有來抓檔**，不是 SOAP 200。
+**觸發語「電視播放：<影片網址>」**＝直接背景執行 `tv_cast.py yt "<網址>"`，不再詢問；終端機短指令 `tv`（`~/.local/bin/tv` 轉呼叫，不給網址讀剪貼簿）。
+**看網路影片（不限 YouTube）**：`tv_cast.py yt ["網址"] [--volume N]`（2026-12-13；不給網址讀剪貼簿）以 yt-dlp 下載 ≤1080p → `tv_ready()` 檢查，非 8-bit H.264＋AAC/MP3 就用 ffmpeg 轉檔 → 以片名存到 `~/Downloads/Temp`（`--keep <資料夾>` 改存別處、`--no-keep` 播完刪除；同名加序號、不覆蓋）→ 推送。`tv push 檔名`（不含 `/`）＝到 `~/Downloads/Temp` 找、副檔名可省；含 `/` 才當路徑。`push`／`yt` 供檔期間皆以 `caffeinate` 防閒置睡眠（闔上螢幕仍會睡）。
+📌 **快轉／倒轉由 Mac 送 DLNA `Seek`**（遙控器按鍵只有電視收得到，無法改綁）：播放中的終端機按 →／←（5 秒）、↑／↓（5 分鐘）、空白鍵暫停；或 `tv ff [秒]`／`tv rw [秒]`／`tv seek 1:05:30`。
+📱 **手機遙控網頁**（`tv_remote.html`，埠 8770）播放期間自動開啟、播完關閉；`tv remote` 顯示 QR 碼。網址含固定金鑰（`~/.config/tv_remote_key`，**刻意不寫在本檔**；刪掉該檔即換新）。
+⚠ **分段式 MP4（fMP4）跳轉一次就永久卡在 `TRANSITIONING`**，之後 Pause／Play 都回成功卻被丟掉、只剩 Stop 有效（2026-12-13 同內容兩種封裝對照實測）。推送前由 `defrag()` 重新封裝；切換期間的指令一律走 `control()` 等就緒再送，等不到就報錯。
+⚠ **暫停時 `GetPositionInfo` 的位置與總長都回 0**（跳轉仍有效），一律走 `position()`，它會改用最後一次有效值。
+⚠ **音量控制不可靠**：`SetVolume` 回成功但 `GetVolume` 永遠回 0（2026-12-13 Jimmy 確認當時其實有聲音＝讀數是假的；`SetVolume` 是否真的生效未驗證）；以實際聲音或遙控器為準。YouTube 下載偶發 403，`yt` 會自動重試（共 3 次）。
+📌 電視抓檔流量遠大於檔案（實測 40 MB 送出 12~25 倍，約 25~65 Mbps）是它大量中斷請求所致，播放順暢、流量不隨時間累積；明細在 `~/Library/Logs/tv_cast_fetch.log`，**長片未實測**。
 ⚠ 播放中換網址會回 `Transport locked`，須先 Stop、等狀態離開 PLAYING 再設。開關機／切訊號源 DLNA 做不到（需開 ADB）。
 該機（55SY700，2016 年、Opera TV 平台、**非 Android TV**）沒有開發人員選項／ADB，無法遠端清快取或調效能。
 **電視網頁開發規範見 `jimmy_scripts/tv_web/README.md`**（內建瀏覽器是偽裝成 iPad 的 Opera Presto：

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="電視遙控">
+<title>電視遙控</title>
+<style>
+  :root { --bg:#101214; --key:#24282d; --key-down:#343a41; --text:#f2f3f5; --dim:#9aa3ad; --go:#f0b429; --stop:#ff8a80; }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--bg); color:var(--text); font:17px/1.5 -apple-system,"PingFang TC",sans-serif;
+         min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; justify-content:flex-end; gap:24px;
+         max-width:480px; margin:0 auto;
+         padding:calc(24px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); }
+  header { flex:1; display:flex; flex-direction:column; justify-content:center; gap:8px; }
+  #state { color:var(--dim); }
+  #title { font-size:22px; font-weight:600; line-height:1.35; overflow-wrap:anywhere;
+           display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+  .time { display:flex; justify-content:space-between; color:var(--dim); font-variant-numeric:tabular-nums; }
+  #now { color:var(--text); }
+  input[type=range] { width:100%; height:44px; accent-color:var(--go); touch-action:none; }
+  .pad { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  button { font:inherit; font-size:20px; font-weight:600; color:var(--text); background:var(--key); border:0;
+           border-radius:16px; min-height:76px; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  button:active { background:var(--key-down); }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--go); outline-offset:3px; }
+  #toggle { grid-column:1/-1; min-height:92px; font-size:24px; background:var(--go); color:#1b1500; }
+  #stop { grid-column:1/-1; min-height:56px; font-size:17px; background:none; color:var(--stop); }
+  .off .pad, .off .bar { opacity:.35; pointer-events:none; }
+</style>
+</head>
+<body class="off">
+<header>
+  <div id="state" role="status">連線中…</div>
+  <h1 id="title"></h1>
+</header>
+<div class="bar">
+  <input id="seek" type="range" min="0" max="1" value="0" aria-label="播放位置">
+  <div class="time"><span id="now">0:00:00</span><span id="total">0:00:00</span></div>
+</div>
+<div class="pad">
+  <button data-d="-5">倒轉 5 秒</button>
+  <button data-d="5">快轉 5 秒</button>
+  <button data-d="-300">倒轉 5 分</button>
+  <button data-d="300">快轉 5 分</button>
+  <button id="toggle">暫停</button>
+  <button id="stop">停止播放</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const hms = s => (s = Math.max(0, Math.round(s)),
+  `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`);
+let ver = 0, pos = 0, total = 0, state = '', dragging = false, hold = 0, pending = 0, timer = 0, stopArmed = 0;
+
+// AbortSignal.timeout 在 iOS 15 以前沒有，用了會連請求都送不出去，所以自己計時
+async function req(path, ms, opt = {}) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { return await (await fetch(path, {cache:'no-store', signal:c.signal, ...opt})).json(); }
+  finally { clearTimeout(t); }
+}
+function draw() {
+  if (dragging) return;
+  $('seek').max = total || 1; $('seek').value = pos;
+  $('now').textContent = hms(pos); $('total').textContent = hms(total);
+}
+function offline(msg) { state = ''; document.body.classList.add('off'); $('state').textContent = msg; $('title').textContent = ''; }
+
+async function poll() {
+  if (document.hidden) return;
+  try {
+    const s = await req('state', 6000);
+    if (s.error) { $('state').textContent = s.error; return; }
+    if (s.ver && ver && s.ver !== ver) { location.reload(); return; }   // 網頁改版了
+    ver = s.ver || ver;
+    if (Date.now() < hold) return;              // 剛操作完，電視回報的位置還是舊的
+    state = s.state; pos = s.pos; total = s.total;
+    const on = state === 'PLAYING' || state === 'PAUSED_PLAYBACK' || state === 'TRANSITIONING';
+    document.body.classList.toggle('off', !on);
+    $('state').textContent = state === 'PAUSED_PLAYBACK' ? '已暫停' : state === 'PLAYING' ? '播放中' : on ? '載入中…' : '沒有在播放';
+    $('title').textContent = s.title;
+    $('toggle').textContent = state === 'PAUSED_PLAYBACK' ? '繼續播放' : '暫停';
+    draw();
+  } catch { offline('沒有在播放。在 Mac 執行 tv 後，這裡會自動連上。'); }
+}
+async function act(body) {
+  hold = Date.now() + 2500;
+  try {
+    const s = await req('do', 20000, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    if (s.error) { hold = Date.now() + 1500; $('state').textContent = s.error; return false; }
+    hold = Date.now() + 1000;
+    return true;
+  } catch { hold = 0; offline('連不到 Mac，正在重試…'); return false; }
+}
+function jump(d) {                              // 連按合併成一次跳轉
+  pending += d; hold = Date.now() + 2500;
+  pos = Math.min(Math.max(0, pos + d), Math.max(0, total - 5)); draw();
+  clearTimeout(timer);
+  timer = setTimeout(() => { const n = pending; pending = 0; act({act:'seek', delta:n}); }, 350);
+}
+document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => jump(+b.dataset.d));
+$('toggle').onclick = async () => {
+  const pause = state !== 'PAUSED_PLAYBACK';
+  if (await act({act: pause ? 'pause' : 'play'})) { hold = 0; setTimeout(poll, 500); }
+};
+$('stop').onclick = () => {                     // 按兩次才停，避免誤觸
+  if (Date.now() < stopArmed) { stopArmed = 0; $('stop').textContent = '停止播放'; act({act:'stop'}); return; }
+  stopArmed = Date.now() + 3000; $('stop').textContent = '再按一次停止';
+  setTimeout(() => { $('stop').textContent = '停止播放'; }, 3000);
+};
+$('seek').oninput = () => { dragging = true; $('now').textContent = hms($('seek').value); };
+$('seek').onchange = () => { dragging = false; pos = +$('seek').value; draw(); act({act:'seek', target:Math.round(pos)}); };
+setInterval(poll, 2000);
+setInterval(() => { if (state === 'PLAYING' && pos < total) { pos++; draw(); } }, 1000);
+document.addEventListener('visibilitychange', poll);
+poll();
+</script>
+</body>
+</html>

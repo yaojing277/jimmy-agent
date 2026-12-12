@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac 推播到電視與手機遙控：原理與機制</title>
+<style>
+  :root {
+    --bg:#f3f6f8; --panel:#ffffff; --ink:#17222d; --dim:#566472; --line:#d3dce3; --code:#e9eef2;
+    --phone:#0b7a6f; --mac:#3a4bc0; --tv:#b3480d; --warn:#fff3dc; --warn-line:#e0a83a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#11171d; --panel:#1a222a; --ink:#e7edf2; --dim:#9aa9b6; --line:#313d48; --code:#232d37;
+      --phone:#4fc9ba; --mac:#9aa8ff; --tv:#ff9d66; --warn:#33290f; --warn-line:#b98a2c;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:17px/1.75 -apple-system,"PingFang TC","Noto Sans TC",sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:56px 24px 96px; }
+  h1 { font-size:clamp(28px,5vw,40px); line-height:1.3; margin:0 0 16px; text-wrap:balance; }
+  h2 { font-size:25px; line-height:1.4; margin:72px 0 12px; }
+  h3 { font-size:18px; margin:32px 0 8px; }
+  p { margin:0 0 16px; max-width:42em; }
+  .lead { font-size:19px; }
+  .phone { color:var(--phone); } .mac { color:var(--mac); } .tv { color:var(--tv); }
+  b.phone, b.mac, b.tv { font-weight:650; }
+  code { font:0.9em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--code); padding:.1em .35em; border-radius:4px; }
+  pre { font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--code); border-radius:8px;
+        padding:14px 16px; margin:0; overflow-x:auto; }
+
+  .actors { display:grid; grid-template-columns:1fr auto 1.1fr auto 1fr; align-items:center; gap:14px; margin:32px 0 20px; }
+  .actor { background:var(--panel); border:2px solid currentColor; border-radius:12px; padding:18px 16px; text-align:center; }
+  .actor strong { display:block; font-size:21px; }
+  .actor span { color:var(--dim); font-size:15px; line-height:1.5; display:block; }
+  .link { font-size:14px; line-height:1.45; text-align:center; color:var(--dim); }
+  .link i { display:block; font-style:normal; font-size:24px; line-height:1; }
+  .link div + div { margin-top:14px; }
+
+  .seq { margin:24px 0 0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .lanes { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; font-weight:650; padding:12px 0;
+           border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:2; }
+  .seq details { border-bottom:1px solid var(--line); }
+  .seq details:last-child { border:0; }
+  summary { cursor:pointer; list-style:none; padding:12px 18px 0; }
+  summary::-webkit-details-marker { display:none; }
+  summary:hover .t { text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--line); }
+  summary:focus-visible { outline:3px solid var(--mac); outline-offset:-3px; }
+  .n { display:inline-block; min-width:1.7em; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .track { position:relative; height:34px; margin:2px -18px 0;
+           background:linear-gradient(var(--line),var(--line)) 16.67% 0/1px 100% no-repeat,
+                      linear-gradient(var(--line),var(--line)) 50% 0/1px 100% no-repeat,
+                      linear-gradient(var(--line),var(--line)) 83.33% 0/1px 100% no-repeat; }
+  .arrow { position:absolute; top:16px; height:2px; background:currentColor; }
+  .arrow::after { content:""; position:absolute; top:-5px; border:6px solid transparent; }
+  .arrow.r::after { right:-2px; border-left:10px solid currentColor; border-right:0; }
+  .arrow.l::after { left:-2px; border-right:10px solid currentColor; border-left:0; }
+  .pm { left:16.67%; width:33.33%; } .mt { left:50%; width:33.33%; }
+  .self { position:absolute; top:10px; left:50%; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:currentColor; }
+  .body { padding:4px 18px 20px; }
+  .body p { margin:0 0 10px; font-size:16px; }
+
+  .scroll { overflow-x:auto; margin:20px 0; }
+  table { border-collapse:collapse; width:100%; font-size:16px; line-height:1.6; }
+  th, td { text-align:left; vertical-align:top; padding:12px 14px 12px 0; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:600; font-size:15px; }
+  td:first-child { min-width:7.5em; }
+  .note { background:var(--warn); border:1px solid var(--warn-line); border-radius:10px; padding:14px 18px; margin:24px 0; }
+  .note p { margin:0; }
+  ul { padding-left:1.3em; margin:0 0 16px; } li { margin:6px 0; max-width:42em; }
+  footer { margin-top:72px; color:var(--dim); font-size:15px; }
+
+  @media (max-width:640px) {
+    main { padding:36px 16px 72px; }
+    .actors { grid-template-columns:1fr; }
+    .link { display:flex; justify-content:center; gap:28px; }
+    .link div + div { margin-top:0; }
+    .link i { transform:rotate(90deg); }
+    summary { padding:12px 14px 0; } .track { margin:2px -14px 0; } .body { padding:4px 14px 18px; }
+    th, td { padding-right:12px; }
+  }
+  @media print { .lanes { position:static; } details, .actor, pre { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>用 Mac 把影片送上電視，<br>再用手機當遙控器</h1>
+<p class="lead">影片不是從 Mac「推」過去的。Mac 只是告訴電視一個網址，<b class="tv">電視自己回來抓檔、自己解碼</b>。手機也沒有直接碰到電視，是請 Mac 代為轉達。</p>
+
+<div class="actors">
+  <div class="actor phone"><strong>手機</strong><span>瀏覽器開遙控網頁<br>不用裝 App</span></div>
+  <div class="link"><div class="phone"><i>→</i>按了什麼<br>JSON</div><div class="mac"><i>←</i>網頁與進度<br>HTML、JSON</div></div>
+  <div class="actor mac"><strong>Mac</strong><span>tv_cast.py<br>檔案伺服器＋翻譯官</span></div>
+  <div class="link"><div class="mac"><i>→</i>播放指令<br>SOAP</div><div class="tv"><i>←</i>來要影片<br>HTTP</div></div>
+  <div class="actor tv"><strong>電視</strong><span>DLNA 播放端<br>抓檔、解碼、顯示</span></div>
+</div>
+<p>三者要在同一個區域網路。整頁的顏色固定代表誰送出訊息：<b class="phone">手機</b>、<b class="mac">Mac</b>、<b class="tv">電視</b>。</p>
+
+<h2>一、影片怎麼到電視上</h2>
+<p>這套標準叫 DLNA，底層是 UPnP。執行 <code>tv</code> 之後依序發生下面的事，點任一步可以看實際內容。</p>
+<div class="seq" id="play"></div>
+
+<div class="note"><p><b>怎麼判斷真的成功？</b>看第 8 步，電視有沒有回來抓檔。第 6、7 步回覆「成功」只代表指令被收下，電視可能根本沒動作。程式等 20 秒沒人來抓，就會回報失敗。</p></div>
+
+<h2>二、手機怎麼控制電視</h2>
+<p>影片開始播之後，同一支程式會在 8770 埠多開一個小網站。以按下「快轉 5 秒」為例：</p>
+<div class="seq" id="remote"></div>
+
+<h3>為什麼手機不直接控制電視</h3>
+<ul>
+  <li>電視只聽得懂 SOAP，而瀏覽器的跨來源限制會擋掉網頁對電視的呼叫。</li>
+  <li>這台電視有幾個怪脾氣，需要中間有人補救，見下一節。</li>
+</ul>
+
+<h3>用 .NET 的角度對照</h3>
+<div class="scroll"><table>
+  <tr><th>這裡的東西</th><th>相當於</th></tr>
+  <tr><td><code>tv_remote.html</code></td><td>前端頁面，用 AJAX 每 2 秒輪詢一次</td></tr>
+  <tr><td><code>tv_cast.py</code> 的 8770 埠</td><td>Web API，收 JSON、轉成 SOAP 呼叫</td></tr>
+  <tr><td>電視的控制介面</td><td>ASMX Web Service</td></tr>
+  <tr><td>電視的裝置描述 XML</td><td>WSDL，列出有哪些服務、網址在哪</td></tr>
+</table></div>
+
+<h2>三、這台電視的怪脾氣，以及程式怎麼處理</h2>
+<p>以下都是在這台 BenQ 上實測出來的，換別台電視不一定相同。最棘手的是前兩項：<b>電視會回覆成功，實際上卻沒照做</b>。</p>
+<div class="scroll"><table>
+  <tr><th>現象</th><th>會造成什麼</th><th>處理方式</th></tr>
+  <tr><td>分段式 MP4 一跳轉就永久卡在切換中</td><td>遙控用一次之後全部失靈，只剩停止有效</td><td>推送前重新封裝成一般 MP4，不重新編碼，畫質不變</td></tr>
+  <tr><td>切換途中收到的指令會被丟掉</td><td>快轉後馬上按暫停，沒有反應</td><td>等電視離開切換狀態再送，等不到就顯示錯誤</td></tr>
+  <tr><td>暫停時，位置和總長都回報 0</td><td>暫停中按快轉，會從片頭算起</td><td>Mac 記住最後一次有效的位置，用它來算</td></tr>
+  <tr><td>音量永遠回報 0</td><td>誤以為電視沒有聲音</td><td>不採信讀數，音量用實體遙控器調</td></tr>
+  <tr><td>反覆重抓同一段影片</td><td>送出的流量可達檔案大小的十幾倍</td><td>流量沒有隨時間增加、播放順暢，所以只留紀錄</td></tr>
+</table></div>
+
+<h2>四、從原理看它的特性</h2>
+<div class="scroll"><table>
+  <tr><th>你會遇到的</th><th>原因</th></tr>
+  <tr><td>播放時終端機要開著</td><td>檔案一直由 Mac 供應，程式結束，電視就沒有資料可抓</td></tr>
+  <tr><td>闔上螢幕會中斷</td><td>程式能擋住閒置睡眠，擋不住闔蓋睡眠</td></tr>
+  <tr><td>播放時 Mac 不會變慢</td><td>解碼是電視在做，Mac 只負責傳檔</td></tr>
+  <tr><td>遙控網頁平常打不開</td><td>小網站跟播放程式同生共死，沒在播就沒有網站</td></tr>
+  <tr><td>連按快轉只跳一次</td><td>網頁等 0.35 秒，把秒數加總後才送出，避免電視忙不過來</td></tr>
+  <tr><td>實體遙控器不能改按鍵</td><td>紅外線或藍牙訊號只有電視收得到，不會經過 Mac</td></tr>
+  <tr><td>不能開關機、切訊號源</td><td>DLNA 只管播放，沒有這些指令</td></tr>
+</table></div>
+
+<h3>和 AirPlay 螢幕鏡像的差別</h3>
+<p>鏡像是把 Mac 的畫面即時擷取、壓縮再送出，能顯示整個桌面，但畫質會損失。這裡送的是原始影片檔，畫質不變，但一次只能播一個檔案。</p>
+
+<h3>安全性</h3>
+<ul>
+  <li>遙控網址含一組隨機金鑰，網址不對就打不開。拿到網址的人可以操作，也看得到片名，所以不要外傳。</li>
+  <li>想換金鑰，刪掉 <code>~/.config/tv_remote_key</code>，下次播放會產生新的。</li>
+  <li>電視本身的 DLNA 控制<b>沒有密碼</b>，同一個 Wi-Fi 上的裝置都可能控制它。訪客建議使用訪客網路。</li>
+  <li>全程是沒有加密的 HTTP，適合家裡使用，不建議用在公用 Wi-Fi。</li>
+</ul>
+
+<h2>五、指令速查</h2>
+<div class="scroll"><table>
+  <tr><th>指令</th><th>作用</th></tr>
+  <tr><td><code>tv</code></td><td>播放剪貼簿裡的影片網址，存到 <code>~/Downloads/Temp</code></td></tr>
+  <tr><td><code>tv "網址"</code></td><td>播放指定網址</td></tr>
+  <tr><td><code>tv push 檔名</code></td><td>播放 <code>~/Downloads/Temp</code> 裡的檔案；含 <code>/</code> 就當成完整路徑</td></tr>
+  <tr><td><code>tv remote</code></td><td>顯示手機遙控的 QR 碼</td></tr>
+  <tr><td><code>tv ff 60</code>、<code>tv rw 60</code></td><td>快轉、倒轉 60 秒，不給數字就是 5 秒</td></tr>
+  <tr><td><code>tv seek 1:05:30</code></td><td>跳到指定時間</td></tr>
+  <tr><td><code>tv pause</code>、<code>tv play</code>、<code>tv stop</code></td><td>暫停、繼續、停止</td></tr>
+</table></div>
+
+<footer>依 2026-12-13 的 <code>tv_cast.py</code> 與 <code>tv_remote.html</code> 整理。範例中的 IP、檔名與金鑰皆為示意。</footer>
+</main>
+
+<script>
+// 每一步：[誰送出, 路徑, 標題, 說明, 實際內容]；路徑 pm/mp＝手機↔Mac，mt/tm＝Mac↔電視，self＝Mac 自己做
+const PLAY = [
+  ['mac','self','下載影片，確認電視播得了',
+   '用 yt-dlp 下載最高 1080p。電視解不了的編碼轉成 H.264＋AAC，分段式 MP4 則重新封裝。播 Mac 上的檔案時不下載也不轉檔，只檢查是否為分段式。',''],
+  ['mac','mt','在區網廣播：有誰能播放影音？',
+   '這叫 SSDP，用 UDP 群播。好處是不必寫死電視的 IP，路由器換了位址也找得到。',
+   'M-SEARCH * HTTP/1.1\nHOST: 239.255.255.250:1900\nMAN: "ssdp:discover"\nST: urn:schemas-upnp-org:device:MediaRenderer:1'],
+  ['tv','tm','我可以，說明書在這裡','電視回覆裝置描述檔的網址。','HTTP/1.1 200 OK\nLOCATION: http://192.168.0.45:2870/dmr.xml'],
+  ['mac','mt','讀說明書，取得控制網址','描述檔列出電視提供的服務。播放控制要用的是 AVTransport。',
+   '<serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType>\n<controlURL>control/AVTransport</controlURL>'],
+  ['mac','self','開一個臨時的檔案伺服器','只供應這一個檔案，埠號和路徑都是隨機的，播完就關閉。','http://192.168.0.91:51059/media/1f84a0c3d2e7.mp4'],
+  ['mac','mt','請播放這個網址','送出的只有網址和片名，沒有影片資料。',
+   'SOAPACTION: "…AVTransport:1#SetAVTransportURI"\n\n<CurrentURI>http://192.168.0.91:51059/media/1f84a0c3d2e7.mp4</CurrentURI>'],
+  ['mac','mt','開始播放','一樣是 SOAP 呼叫。','SOAPACTION: "…AVTransport:1#Play"\n\n<InstanceID>0</InstanceID><Speed>1</Speed>'],
+  ['tv','tm','給我影片的第 N 到第 M 個位元組','HTTP Range 請求。因為可以指定範圍，電視才能邊抓邊播，也才能快轉。',
+   'GET /media/1f84a0c3d2e7.mp4 HTTP/1.1\nRange: bytes=18546688-'],
+  ['mac','mt','回傳那一段資料','電視收到後自行解碼、顯示。第 8、9 步會一直重複到播完。',
+   'HTTP/1.1 206 Partial Content\nContent-Range: bytes 18546688-40044117/40044118'],
+  ['mac','mt','每 2 秒問一次：播到哪了？','狀態變成停止時，關閉檔案伺服器、刪除暫存檔，程式結束。','GetTransportInfo  →  PLAYING\nGetPositionInfo   →  00:01:00 / 00:40:02'],
+];
+const REMOTE = [
+  ['phone','pm','掃 QR 碼，打開遙控網頁','QR 碼只是一個網址。路徑裡有隨機金鑰，不對就回 404。','GET http://你的Mac.local:8770/＜隨機金鑰＞/'],
+  ['mac','mp','回傳遙控網頁','單一 HTML 檔，不需要外部網路。',''],
+  ['phone','pm','按下「快轉 5 秒」','網頁先等 0.35 秒，把連按的秒數加總，再送一次。','POST /＜隨機金鑰＞/do\n\n{"act": "seek", "delta": 5}'],
+  ['mac','mt','現在播到哪？可以接受指令了嗎？','電視沒有「往前 5 秒」的指令，只能跳到絕對時間，所以 Mac 要先問位置再換算。還在切換中就先等。',
+   'GetPositionInfo   →  00:01:00\nGetTransportInfo  →  PLAYING\n換算：00:01:00 + 5 秒 = 00:01:05'],
+  ['mac','mt','跳到 1 分 5 秒','電視收到後，會從新的位置重新抓檔，也就是回到上一張圖的第 8 步。',
+   'SOAPACTION: "…AVTransport:1#Seek"\n\n<Unit>REL_TIME</Unit><Target>00:01:05</Target>'],
+  ['phone','pm','每 2 秒問一次狀態','用來更新進度條、時間和按鈕文字。手機螢幕關閉時會暫停詢問。','GET /＜隨機金鑰＞/state'],
+  ['mac','mp','回報片名、位置、總長','網頁在兩次詢問之間自己每秒加一，所以時間看起來是連續的。','{"title": "片名", "state": "PLAYING", "pos": 67, "total": 2402}'],
+];
+const PATH = {pm:'pm r', mp:'pm l', mt:'mt r', tm:'mt l'};
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+function draw(id, steps) {
+  const box = document.getElementById(id), head = el('div', 'lanes');
+  head.append(el('span','phone','手機'), el('span','mac','Mac'), el('span','tv','電視'));
+  box.append(head);
+  steps.forEach(([who, path, title, text, raw], i) => {
+    const d = el('details'), s = el('summary'), track = el('div','track'), body = el('div','body');
+    s.append(el('span','n', String(i + 1)), el('span','t', title));
+    track.append(path === 'self' ? el('div', 'self ' + who) : el('div', `arrow ${PATH[path]} ${who}`));
+    s.append(track);
+    body.append(el('p','',text)); if (raw) body.append(el('pre','',raw));
+    d.append(s, body); box.append(d);
+  });
+}
+draw('play', PLAY); draw('remote', REMOTE);
+document.querySelector('#play details:nth-of-type(8)').open = true;
+document.querySelector('#remote details:nth-of-type(4)').open = true;
+// 列印時全部展開
+addEventListener('beforeprint', () => document.querySelectorAll('details').forEach(d => d.open = true));
+</script>
+</body>
+</html>
