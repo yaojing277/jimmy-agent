@@ -619,42 +619,54 @@ CHANNEL_PAGES = {
 }
 
 
-def sort_index_entries(entries: list) -> list:
-    """頻道分組(最近更新的在上) → 集數由小到大 → 正片在精華版前面。
+def attach_upload_dates(entries: list) -> list:
+    """替每部影片補 `_upload`（上架日），回傳副本、不寫進 summaries.json。
 
-    抽不到集數的(公告、單篇影片)排在該頻道最後,改以日期新到舊。
+    entries 的 date 是「摘要日」，整批補摘要時幾十部同一天，不能拿來當新舊。
+    上架日與推書共用 boox_push 的同一份快取；查不到就退回摘要日，不讓索引產不出來。
+    """
+    entries = [dict(e) for e in entries]
+    try:
+        import boox_push
+        boox_push.load_upload_dates(entries)
+    except Exception as e:  # noqa: BLE001
+        print(f"⚠️  取影片上架日失敗（{type(e).__name__}），暫依摘要日排序")
+    return entries
+
+
+def sort_index_entries(entries: list) -> list:
+    """頻道分組(最新影片較新的頻道在上) → 上架日新到舊 → 同日集數大的在上 → 正片在精華版前面。
+
+    2026-12-13 Jimmy 指定全部頻道都由新到舊（原為集數由小到大）。
     單一頻道的專屬頁用同一支函式:分組只剩一組,其餘規則不變。
     """
+    def day(e):
+        return e.get("_upload") or e.get("date") or ""
+
     latest = {}
     for e in entries:
         ch = e.get("channel") or ""
-        latest[ch] = max(latest.get(ch, ""), e.get("date", ""))
-    ch_rank = {ch: i for i, ch in enumerate(
-        sorted(latest, key=lambda c: (latest[c], c), reverse=True))}
+        latest[ch] = max(latest.get(ch, ""), day(e))
 
     def sort_key(e):
-        ep = parse_ep_number(e.get("title", ""))
-        return (
-            ch_rank.get(e.get("channel") or "", 999),
-            0 if ep is not None else 1,
-            ep if ep is not None else 0,
-            1 if "精華" in e.get("title", "") else 0,
-            # 無集數者靠日期新到舊;字串無法取負,改用可反轉的排序碼
-            tuple(-ord(c) for c in e.get("date", "")),
-        )
+        ch = e.get("channel") or ""
+        title = e.get("title", "")
+        return (latest[ch], ch, day(e), parse_ep_number(title) or 0, "精華" not in title)
 
-    return sorted(entries, key=sort_key)
+    return sorted(entries, key=sort_key, reverse=True)
 
 
 def render_item(e: dict) -> str:
     ep = parse_ep_number(e.get("title", ""))
     badge = f'<span class="badge">EP{ep}</span>' if ep is not None else ""
+    # 依上架日排序就顯示上架日，否則畫面上的日期會跟順序對不起來
+    date = f'上架 {e["_upload"]}' if e.get("_upload") else e.get("date")
     return (
         f'<a class="item" href="{esc(e["file"])}">'
         f'<img src="{esc(e["thumbnail"])}" alt="" loading="lazy">'
         f'<div class="pad"><b>{esc(e["title"])}</b>'
         f'<p>{esc(e.get("one_line") or e.get("channel"))}</p>'
-        f'<div class="meta">{badge}{esc(e.get("channel"))}　{esc(e.get("date"))}</div>'
+        f'<div class="meta">{badge}{esc(e.get("channel"))}　{esc(date)}</div>'
         f'</div></a>'
     )
 
@@ -702,6 +714,7 @@ def render_index_html(entries: list, channel: str = None) -> str:
 
 def write_index_pages(entries: list):
     """寫出總摘要庫與各頻道專屬頁。"""
+    entries = attach_upload_dates(entries)
     (OUT_DIR / "index.html").write_text(render_index_html(entries), encoding="utf-8")
     for ch, fname in CHANNEL_PAGES.items():
         if any((e.get("channel") or "") == ch for e in entries):
