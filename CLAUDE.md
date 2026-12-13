@@ -305,7 +305,45 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 | ETF 報酬比較圖卡 | `00631L_vs_0050_returns.html` / `_light.html` + PNG + `ETF_annual_returns.csv` |
 | 每日跌幅分布查詢 | **手機版（主）**：https://yaojing277.github.io/projects/drop/ ——`drop_stats_publish.py daily` 隨 `wealth_sync.yml` 每個交易日抓證交所全市場收盤行情（MI_INDEX，一次＝全市場一天）重建當月月檔 `drop/data/YYYY-MM.json`＋`meta.json`，`drop_stats_web.html` 在瀏覽器端計算（電腦不必開）；漲跌幅用官方參考價（一般日＝漲跌價差、除息日 X＝TWT49U 除權息參考價），分割自動正確；目前只收上市。回補：`build --from YYYY-MM` 後 `publish`。**本機版**：`drop_stats_card.py <代號>`（CLI 產 HTML/PNG）、`drop_stats_server.py`（localhost:8766） |
 | `projects.html` | 專案總覽頁；說「更新專案總覽」時需同步更新這裡＋本檔案（見 memory）。`deploy_projects.sh` 一鍵部署至 `yaojing277.github.io/projects`（repo `yaojing277/projects`，2026-09-03 建立）：另存一份 `index.html` 當首頁，並一併帶上頁內相對連結的檔案（兩份 devlog、ETF 報酬圖卡、族群圖表、`yt_summaries/`）；**改完 `projects.html` 或兩份 devlog 後要跑這支才會反映到線上**（2026-09-03 起每個交易日排程也會自動同步這幾份，本機跑只是想立刻生效時用） |
-| YouTube 影片 AI 摘要 | `yt_summary.py <網址>`：字幕（youtube-transcript-api，zh-TW 優先）→ claude CLI `-p`（自動尋找桌面版 App 內建執行檔）→ 深色 HTML 摘要頁＋`yt_summaries/index.html` 摘要庫；無字幕自動 fallback **yt-dlp＋faster-whisper 本地轉錄**（`--whisper-model` 可調）；字幕／轉錄結果快取於 `.yt_transcript_cache/`（摘要失敗重跑免再轉錄一次，該目錄不會被 deploy 推上 GitHub）；**首次使用需先讓 claude CLI /login 一次**。**oEmbed 會間歇回 401**（與影片無關），`scrape_meta()` 自動改從觀看頁 `videoDetails` 取標題／頻道當備援（2026-10-13 起）——還原轉義要用 `json.loads`，用 `unicode_escape` 中文會變亂碼；且須鎖在 `videoDetails` 區塊內抓，整頁有多個 `"title"`。`yt_auto_summary.py`：三頻道（阿良的正二人生／槓桿人生／卡哇KAWA）RSS 新片自動摘要→部署→LINE 推短版（狀態記 `yt_auto_state.json`，首次執行只登記、`--backfill N` 回補；LINE 金鑰讀環境變數或 `line_secrets.json`）。`yt_channel_summary.py <頻道網址>`：**整頻道批次補完**（yt-dlp 取清單 → 逐部摘要 → 中途部署；已在摘要庫的自動跳過＝斷點續跑）。`--daily-limit`（預設 12）分多天跑、`--pause`（預設 45）、`--retry-failed` 重試失敗清單（狀態記 `.yt_channel_state.json`，不進版控）。**起跑前預檢會真的抓一部字幕內容**，被擋就整輪不啟動。[2026-10-16] 槓桿人生 70 部已補完，摘要庫共 85 部。`deploy_yt_summaries.sh` 一鍵部署摘要庫至 `yaojing277.github.io/yt-summaries`（repo 不存在自動建立） |
+| YouTube 影片 AI 摘要 | `yt_summary.py <網址>`：字幕（youtube-transcript-api，zh-TW 優先）→ claude CLI `-p`（自動尋找桌面版 App 內建執行檔）→ 深色 HTML 摘要頁＋`yt_summaries/index.html` 摘要庫；無字幕自動 fallback **yt-dlp＋faster-whisper 本地轉錄**（`--whisper-model` 可調）；字幕／轉錄結果快取於 `.yt_transcript_cache/`（摘要失敗重跑免再轉錄一次，該目錄不會被 deploy 推上 GitHub）；**首次使用需先讓 claude CLI /login 一次**。**oEmbed 會間歇回 401**（與影片無關），`scrape_meta()` 自動改從觀看頁 `videoDetails` 取標題／頻道當備援（2026-10-13 起）——還原轉義要用 `json.loads`，用 `unicode_escape` 中文會變亂碼；且須鎖在 `videoDetails` 區塊內抓，整頁有多個 `"title"`。`yt_auto_summary.py`：三頻道（阿良的正二人生／槓桿人生／卡哇KAWA）RSS 新片自動摘要→部署→LINE 推短版（狀態記 `yt_auto_state.json`，首次執行只登記、`--backfill N` 回補；LINE 金鑰讀環境變數或 `line_secrets.json`）。`yt_channel_summary.py <頻道網址>`：**整頻道批次補完**（yt-dlp 取清單 → 逐部摘要 → 中途部署；已在摘要庫的自動跳過＝斷點續跑）。`--daily-limit`（預設 12）分多天跑、`--pause`（預設 45）、`--retry-failed` 重試失敗清單（狀態記 `.yt_channel_state.json`，不進版控）。**起跑前預檢會真的抓一部字幕內容**，被擋就整輪不啟動。[2026-12-13] 槓桿人生 79 部已全數補完（#51～#59），摘要庫共 **91 部**。**索引排序＝頻道分組 → 集數由小到大**（`parse_ep_number` 吃 `#47｜`／`EP.64`／`EP3`／`EP20精華` 四種；⚠ `#` 規則**只認標題開頭**，標題尾端的 `#台股` 這類標籤也含數字，整段搜尋會抓到標籤；EP 規則要排在 `#` 之前）。`CHANNEL_PAGES` 每加一行就多一個**頻道專屬庫**頁（目前四個），排序與卡片沿用共用函式；⚠ key 必須與 `summaries.json` 的 `channel` 字串完全相符，不符時那頁**安靜地不產生、不報錯**。`deploy_yt_summaries.sh` 一鍵部署摘要庫至 `yaojing277.github.io/yt-summaries`（repo 不存在自動建立）——⚠ 它以完整網址推送，**不會更新本機追蹤參照**，所以會同時印「落後遠端 N 個提交」與「已是最新」；要確認落地請用 GitHub API 查遠端檔案，不要信那兩行。 |
+
+### 手機摘要佇列（手機丟網址 → Mac 自己做摘要）
+
+**路徑**：iOS 捷徑 →（Apps Script 小後端）→「股價試算／`摘要佇列`」分頁 → Mac 每 5 分鐘取件 → 摘要 → 部署 → LINE 回報 → 寫一列到 xlsm 的 `00_摘要紀錄`。
+
+| 元件 | 角色 |
+|---|---|
+| `yt_queue_appscript.gs` | 捷徑打的小後端：驗密鑰 → 追加一列到 `摘要佇列`，**不讀也不改其他分頁**。部署為網頁應用程式（執行身分「我」、存取權「任何人」——捷徑沒有登入狀態）。⚠ **`/exec` 網址與 SECRET 不可進本 repo**（Public），放 `line_secrets.json` 旁邊由 `backup_private.sh` 帶走 |
+| `yt_queue_watch.py` | 取件：`init`／`add <網址>`／`run [--limit 3] [--dry-run]`／`show`。狀態 空白/待處理 → 處理中 → 完成\|失敗 |
+| `hs_yt_queue.lua` | 常駐（Hammerspoon，symlink 到 `~/.hammerspoon/`）：每 5 分鐘取件、**⌃⌥⌘Y 立即取件**，並看守本機閱讀站。日誌 `~/Library/Logs/yt_queue_watch.log` |
+| `yt_summary_log.py` | 寫 xlsm 的 `00_摘要紀錄` 分頁（`init`／`show`／`log`）。欄位：時間／來源／影片網址／標題／頻道／狀態／字幕來源／摘要頁／備註，由新到舊、留 500 列 |
+| `yt_serve.py` | **本機閱讀站**（`http://127.0.0.1:8767/`）：公開摘要＋會員摘要合成一份索引（會員片標 🔒）。只開放 `/pub/`、`/priv/` 兩個前綴 |
+
+- ⚠⚠ **「要人處理」的錯誤絕不可標成失敗**：失敗＝已處理，人修好之後那一筆**永遠不會補跑**。
+  目前這一類有三種——**claude 用量用罄**、**CLI 未登入／OAuth 過期**、**找不到 CLI（環境問題）**，
+  一律走「退回待處理 ＋ 整輪收工 ＋ 推 LINE」。`_needs_login()` 就是這道分類，**日後再加成員要回頭確認掉進哪一格**。
+- ⚠ **常駐方式必須是 Hammerspoon，不能用 launchd**：launchd 叫起的程序受 TCC 限制讀不到 `~/Downloads`，
+  而摘要必須在 repo 裡跑（要寫 `yt_summaries/`、要呼叫 deploy）。
+- ⚠ **路徑一律自己補齊，不指望環境**：`hs.task` 給的 PATH 很精簡，而 `zsh -lc`（登入但非互動）**不讀 `.zshrc`**
+  ——工具路徑正寫在那裡，於是「從終端機跑得起來、從常駐程式跑不起來」。
+  ⚠ 反面也踩過：**加寬 PATH 會換掉解譯器**（`python3` 跑到 Homebrew 那支而 `requests` 只裝在 `/usr/bin/python3`）。
+  **解譯器寫絕對路徑，加寬的 PATH 只用來找外部工具。**
+- ⚠ **看守不可用「進程在不在」判斷服務活著**——卡死的進程照樣在進程表裡。`serveAlive()` 真的發一個 `/healthz` 請求。
+- ⚠ **批次與取件不要同時跑**：兩邊都會呼叫 `deploy_yt_summaries.sh`，同時 `git push` 可能撞車，
+  而失敗的那邊會被標成「失敗」＝已處理。跑長批次前先 `m.timer:stop()`，跑完 `m.timer:start()`。
+- ⚠ **Mac 沒開機就不會取件**，佇列會留著、開機後 Hammerspoon 載入時補跑。
+
+#### 會員影片（`--cookies`）
+
+`yt_summary.py "<網址>" --cookies ~/youtube_cookies.txt`：cookie 由 **Jimmy 自己從瀏覽器匯出**（Netscape 格式），
+字幕 API 走帶 cookie 的 session、yt-dlp 走 `cookiefile`，標題／頻道改由 yt-dlp 取（會員影片 oEmbed 與觀看頁都只拿到 video id）。
+
+- 🔒 **產出落在 `.yt_private_summaries/`，不寫 `summaries.json`、不部署**。付費牆後的內容若只靠「記得別部署」，
+  總有一天會跑一次部署就推上去，**而那時候版本歷史已經救不回來**——所以做成程式行為。連索引檔都刻意不存在。
+- ⚠ **cookie 過期的症狀是「影片不存在或無法存取」**，與影片真的下架長得一模一樣。
+  `cookie_session()` 先驗檔案存在、再驗格式，最後檢查有沒有登入用的 cookie，沒有就警告「可能不是登入狀態的匯出檔」。
+- ⚠ 會員影片常**沒有字幕軌** → 多半走 Whisper 本地轉錄。
+- `.gitignore` 已擋 `jimmy_scripts/.yt_private_summaries/` 與 `*cookies*.txt`。
 
 ### 其他獨立小專案
 
@@ -740,7 +778,7 @@ Drive zip 快照以 OAuth `files().update` 就地覆蓋（ID 不變；Drive 連�
   排程的 `publish_projects.py` 只同步檔案、**不會代寫**（2026-09-02～09-26 曾因此空窗三週）。
   純使用行為（跑一次摘要、查一次股價）不算異動。細節見 memory（[[feedback-devlog-version-entry]]）。
 - **兩份 devlog（HTML，倒序，新紀錄加在最上面）**：`stock_automation_devlog.html`（股票自動化家族總表，
-  2026-04-12 起 **39 則**，含架構總覽表與三條踩坑鐵律）、`wealth_os_devlog.html`（Wealth OS 專屬，
+  2026-04-12 起 **40 則**，含架構總覽表與三條踩坑鐵律）、`wealth_os_devlog.html`（Wealth OS 專屬，
   2026-07-11 起 **56 則**）。格式沿用 `~/Downloads/docs/devlog.html` 模板。
 - ⚠ **devlog 比版本紀錄容易落後**（曾落後四週，而版本紀錄是齊的，因為那個有順手補的習慣）。
   📌 **補舊帳可行的前提是當時留了紀錄**：2026-11-08 補完的 15 則是依 **commit 內文＋版本紀錄＋本檔**
@@ -870,13 +908,15 @@ Drive zip 快照以 OAuth `files().update` 就地覆蓋（ID 不變；Drive 連�
     產出 CLI／HTML 圖卡（xlsm `00_正二分析` 分頁已於 2026-12-04 刪除）。已部署 https://yaojing277.github.io/leverage-etf/ 。
   - 固定起日與分割還原的坑見「其他」。說「**續做正二分析**」或「**更新正二分析**」即可接手。
 
-- [2026-07-12] **YouTube 影片 AI 摘要工具**（v3.0；摘要庫 85 部）
+- [2026-07-12] **YouTube 影片 AI 摘要工具**（v4.0；摘要庫 91 部）
   - `yt_summary.py <網址>` 單部；`yt_auto_summary.py` 三頻道 RSS 新片自動摘要→部署→LINE 推短版（`--backfill N` 回補）；
     `yt_channel_summary.py <頻道網址>` 整頻道批次補完（已在摘要庫的自動跳過＝斷點續跑）。
   - 線上 https://yaojing277.github.io/yt-summaries/ ；`deploy_yt_summaries.sh` 一鍵部署。
   - **首次使用需先讓 claude CLI `/login` 一次**；OAuth **會過期**（`OAuth session expired`），
     失效時需本人重新登入，期間可由 Claude 讀 `.yt_transcript_cache/` 的逐字稿自行撰寫摘要再產頁。
   - 三類外部錯誤與節流瓶頸見「其他」。本機 `line_secrets.json` 已於 2026-12-09 建立（並備份到 `dotfiles`），LINE 推播可用。
+  - [2026-12-13] **手機摘要佇列**（手機丟網址 → Mac 自己做摘要）＋**會員影片 `--cookies`**＋**本機閱讀站**，
+    機制與坑見上方「手機摘要佇列」一節。⚠ 手機端的捷徑與 Apps Script 部署**仍待 Jimmy 自己完成**。
   - 說「**摘要這部**」＋網址即可；細節見 memory（[[feedback-yt-summary-trigger]]）。
 
 - [2026-07-08] **MouseSideKey 保存與升格**（已完成）：私人 repo `yaojing277/mouse-side-key`
