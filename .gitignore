@@ -83,3 +83,6 @@ docs/2026市值成長拆解_問答整理.*
 docs/safari_tabs_*.html
 docs/cathay_daily_calendar_guide.html
 jimmy_scripts/cathay_daily_calendar_guide.html
+# ETF 投資規則原檔（含個人股息與投入金額）；公開的是 *_public 版
+docs/ETF_Investment_Strategy.html
+docs/ETF_Investment_Strategy.md

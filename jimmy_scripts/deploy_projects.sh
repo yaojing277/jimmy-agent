@@ -34,6 +34,7 @@ DIRS=(
 DOCS=(
   tv_cast_guide.html
   i18n_shared_translation_guide.html
+  ETF_Investment_Strategy_public.html
 )
 DOCS_DIR="$SCRIPT_DIR/../docs"
 
