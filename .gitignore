@@ -69,3 +69,17 @@ jimmy_scripts/tv_web/probe_reports.jsonl
 .boox_push_state.json
 jimmy_scripts/.boox_push_cache/
 jimmy_scripts/.boox_push_state.json
+
+# 連線 K7（由 k7_connect/build.sh 編譯產生）
+docs/連線 K7.app/
+
+# 2026-12-13 HTML 全數由 jimmy_scripts/ 搬到 docs/：上面的 jimmy_scripts/ 規則在這裡各補一份
+# ⚠ docs/ 一經提交就公開，含個人財務的報告靠這幾行擋住
+docs/drop_stats_*.html
+!docs/drop_stats_web.html
+docs/investment_since_*_report.*
+docs/cathay_since_*_report.*
+docs/2026市值成長拆解_問答整理.*
+docs/safari_tabs_*.html
+docs/cathay_daily_calendar_guide.html
+jimmy_scripts/cathay_daily_calendar_guide.html
