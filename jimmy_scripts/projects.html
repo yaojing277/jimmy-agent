@@ -847,7 +847,7 @@
           <tr><td>監控頻道</td><td>阿良的正二人生 / 槓桿人生 / 卡哇KAWA</td></tr>
           <tr><td>AI 引擎</td><td>claude CLI（訂閱制，免 API key）＋ faster-whisper 轉錄</td></tr>
           <tr><td>摘要庫</td><td class="mono">yt_summaries/index.html</td></tr>
-          <tr><td>目前收錄</td><td><b>85 部</b>（含槓桿人生全頻道 70 部）</td></tr>
+          <tr><td>目前收錄</td><td><b>91 部</b>（含槓桿人生全頻道 79 部）</td></tr>
         </tbody>
       </table>
       <ul class="todo-list">
@@ -858,8 +858,8 @@
         <li class="done">頻道新片自動摘要（yt_auto_summary.py：RSS 比對已見清單 → 摘要 → 部署 → LINE）</li>
         <li class="done">字幕／轉錄快取（.yt_transcript_cache，不隨 deploy 上傳）</li>
         <li class="done">整頻道批次摘要（yt_channel_summary.py：fetch 級預檢、分多天跑、斷點續跑）</li>
-        <li class="done">槓桿人生全頻道 70 部補完</li>
-        <li class="done">索引依集數排序（頻道分組 → EP 小到大 → 正片在精華版前）、頻道專屬摘要庫（槓桿人生、阿良的正二人生、大仁來開槓、A8 阿吧）</li>
+        <li class="done">槓桿人生全頻道 79 部補完</li>
+        <li class="done">索引依影片上架日由新到舊排序（頻道分組、最新影片較新的頻道在上；同日集數大的在上）、頻道專屬摘要庫（槓桿人生、阿良的正二人生、大仁來開槓、A8 阿吧）</li>
         <li>本機設定 LINE 金鑰（line_secrets.json）啟用摘要推播</li>
       </ul>
       <div class="link-row">
@@ -1027,6 +1027,14 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-13</td>
+          <td>🎬 <b>YouTube 摘要庫全部頻道改依「影片上架日」由新到舊</b>，越新的影片越上面（總庫與四個專屬頁都適用，取代原本的集數由小到大）。<br>
+          頻道分組保留，但頻道之間改看「誰的最新影片比較新」，不再看最近一次做摘要的時間——摘要一部舊片，不會把整個頻道推到最上面。<br>
+          ⚠ <b>原本的日期欄是「摘要日」，不能拿來排新舊</b>：整頻道批次補完時幾十部都是同一天。改取 YouTube 的實際上架日（與推書到閱讀器共用同一份快取），卡片也跟著改顯示「上架 日期」，畫面與順序才對得起來。<br>
+          ⚠ 有 1 部影片已被原作者移除、查不到上架日，退回用摘要日排序；摘要頁保留。
+          <a href="https://yaojing277.github.io/yt-summaries/" target="_blank" style="color:inherit">📚 摘要庫</a></td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-13</td>
           <td>📱 <b>手機丟一個網址，Mac 自己把摘要做出來</b>（手機捷徑 → 試算表佇列 → Mac 取件 → 摘要 → 部署 → LINE 回報）。<br>
