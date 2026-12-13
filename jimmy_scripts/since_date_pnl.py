@@ -16,10 +16,10 @@
   python3 since_date_pnl.py --dry-run                   # 只印結果，不寫入
   python3 since_date_pnl.py --date 2026-10-02           # 指定結算日（預設今天；非交易日取最近收盤）
   python3 since_date_pnl.py --date ... --line-file since_pnl_line.txt
-  python3 since_date_pnl.py --date 2026-10-16 --dry-run --html investment_since_0703_report.html
-  python3 since_date_pnl.py --until 2026-10-16 --dry-run --html investment_since_0703_1016_report.html
+  python3 since_date_pnl.py --date 2026-10-16 --dry-run --html ../docs/investment_since_0703_report.html
+  python3 since_date_pnl.py --until 2026-10-16 --dry-run --html ../docs/investment_since_0703_1016_report.html
                                                         # 只算 7/3～10/16 買進的批次（結算日預設今天）
-  python3 since_date_pnl.py --since 2026-10-20 --until 2026-11-25 --dry-run --html investment_since_1020_1125_report.html
+  python3 since_date_pnl.py --since 2026-10-20 --until 2026-11-25 --dry-run --html ../docs/investment_since_1020_1125_report.html
                                                         # 另一波加碼：10/20～11/25 買進的批次
                                                         # 產出完整 HTML 報告（--dry-run 則只產 HTML、不寫分頁）
 """
@@ -737,7 +737,7 @@ def main():
     ap.add_argument("--date", help="結算日 YYYY-MM-DD 或 YYYY/MM/DD（預設今天）")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--line-file", help="輸出 LINE 摘要一行到此檔")
-    ap.add_argument("--html", metavar="PATH", help="另產出完整 HTML 報告（例：investment_since_0703_report.html）")
+    ap.add_argument("--html", metavar="PATH", help="另產出完整 HTML 報告（例：../docs/investment_since_0703_report.html）")
     ap.add_argument("--since", help="起算日（含）YYYY-MM-DD，預設 2026-07-03；改了就是另一波加碼，須搭配 --dry-run")
     ap.add_argument("--until", help="買進結束日（含）YYYY-MM-DD：只算起算日～此日之間買進的批次；"
                                     "結算日（--date）可以更晚。分頁走勢是不設上限的那組，故須搭配 --dry-run")

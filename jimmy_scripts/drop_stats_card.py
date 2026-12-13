@@ -259,7 +259,7 @@ def main():
     print_report(s)
     if a.no_html:
         return
-    path = f"drop_stats_{code}.html"
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", f"drop_stats_{code}.html")
     with open(path, "w", encoding="utf-8") as f:
         f.write(render_html(s))
     print("\nHTML →", os.path.abspath(path))

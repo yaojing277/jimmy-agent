@@ -20,7 +20,7 @@ python3 "$SCRIPT_DIR/generate_539_html.py"
 
 # 3. 推送到 GitHub Pages
 echo "③ 部署到 GitHub Pages..."
-cp "$SCRIPT_DIR/lottery_539_viewer.html" "$DEPLOY_DIR/index.html"
+cp "$SCRIPT_DIR/../docs/lottery_539_viewer.html" "$DEPLOY_DIR/index.html"
 cd "$DEPLOY_DIR"
 git add index.html
 git commit -m "更新開獎資料：$(date '+%Y-%m-%d')" 2>/dev/null || echo "  (無變更，跳過)"

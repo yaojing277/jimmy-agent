@@ -36,7 +36,10 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "drop_site")           # 本機建置輸出（不進版控也無妨，可隨時重建）
 DATA = os.path.join(SITE, "data")
-WEB_SRC = os.path.join(HERE, "drop_stats_web.html")
+# 雲端（stock-notify）放在腳本同目錄；本機 2026-12-13 起在 ../docs/
+WEB_SRC = next((p for p in (os.path.join(HERE, "drop_stats_web.html"),
+                            os.path.join(HERE, "..", "docs", "drop_stats_web.html")) if os.path.isfile(p)),
+               os.path.join(HERE, "drop_stats_web.html"))
 
 REPO = "yaojing277/projects"
 PREFIX = "drop"                                   # repo 內子目錄 → yaojing277.github.io/projects/drop/

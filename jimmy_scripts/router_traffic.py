@@ -13,7 +13,7 @@ router_traffic.py — 家用路由器(Hitron)每日 WAN 流量統計
   daily [--days N]  每日彙總(預設近 14 天);--csv 輸出 CSV
   status            看最新一筆樣本與路由器現值
   html [--open]     產生圖表網頁 report.html(每次 sample 後也會自動重產)
-                    版面模板＝同目錄的 router_traffic_report.html(安裝時要一起複製)
+                    版面模板＝docs/router_traffic_report.html(安裝時要一起複製到腳本旁邊)
   monthly           每月用量(對上限)
   alert [--dry-run] 檢查本月用量門檻並推 LINE(每次 sample 後也會自動跑)
   test-line         推一則測試訊息,確認 LINE 金鑰可用
@@ -462,7 +462,11 @@ def cmd_daily(argv):
 
 
 REPORT = os.path.join(DATA_DIR, "report.html")
-HTML_TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "router_traffic_report.html")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+# 安裝目錄：模板在腳本旁邊；repo 內：2026-12-13 起在 ../docs/
+HTML_TEMPLATE = next((p for p in (os.path.join(_HERE, "router_traffic_report.html"),
+                                  os.path.join(_HERE, "..", "docs", "router_traffic_report.html")) if os.path.isfile(p)),
+                     os.path.join(_HERE, "router_traffic_report.html"))
 
 
 def build_report_data(rows, days=60, hours=48):

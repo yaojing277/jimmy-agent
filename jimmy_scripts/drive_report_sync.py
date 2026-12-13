@@ -6,8 +6,8 @@
 Drive 保留版本歷史。⚠ SA 沒有自己的儲存空間，**不能由 SA 建新檔**，所以 create 一定要在本機跑。
 
 用法：
-  python3 drive_report_sync.py create investment_since_0703_1016_report.html   # 本機：建檔＋分享給 SA，印出檔案 ID
-  python3 drive_report_sync.py update investment_since_0703_1016_report.html <檔案ID>
+  python3 drive_report_sync.py create ../docs/investment_since_0703_1016_report.html   # 本機：建檔＋分享給 SA，印出檔案 ID
+  python3 drive_report_sync.py update ../docs/investment_since_0703_1016_report.html <檔案ID>
                                                                                 # 覆蓋內容（排程用 SA，本機用 token.json）
 報告內容含個人金額：只放本人雲端硬碟，**不要改成「知道連結的人都能檢視」**。
 """

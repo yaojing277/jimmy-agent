@@ -31,7 +31,7 @@ CACHE = HERE / ".chess_vision_cache"
 IMG_DIR = CACHE / "imgs"
 RESULTS = CACHE / "results.jsonl"
 LABELS = CACHE / "labels.jsonl"
-PAGE = HERE / "chess_vision_test.html"
+PAGE = HERE.parent / "docs" / "chess_vision_test.html"
 
 DEFAULT_MODEL = "claude-opus-5-5"
 

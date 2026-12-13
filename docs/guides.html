@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jimmy 說明總覽</title>
+<style>
+  :root { --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3250; --accent:#7d9aff; --accent2:#a78bfa;
+          --green:#34d399; --yellow:#fbbf24; --text:#e2e8f0; --text2:#a3b1c6; --text3:#8494ab; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:'PingFang TC','Microsoft JhengHei','Segoe UI',sans-serif;
+         line-height:1.6; padding:32px 16px 64px; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  h1 { font-size:1.8rem; line-height:1.3; }
+  .lead { color:var(--text2); font-size:.95rem; margin-top:4px; }
+  nav.top { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 24px; }
+  nav.top a { color:var(--text); text-decoration:none; background:var(--surface); border:1px solid var(--border);
+              border-radius:10px; padding:10px 16px; font-size:.95rem; font-weight:600; }
+  nav.top a:hover { border-color:var(--accent); }
+  .tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:28px; }
+  input[type=search] { flex:1 1 240px; min-width:0; font:inherit; font-size:1rem; color:var(--text); background:var(--surface);
+              border:1px solid var(--border); border-radius:10px; padding:10px 14px; }
+  input[type=search]::placeholder { color:var(--text3); }
+  #result { color:var(--text3); font-size:.88rem; }
+  .group { margin-bottom:34px; }
+  h2 { font-size:1.1rem; margin-bottom:12px; }
+  .count { color:var(--text3); font-size:.88rem; font-weight:400; margin-left:4px; }
+  .guides { list-style:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr)); gap:12px; }
+  .guide { position:relative; display:flex; gap:14px; background:var(--surface); border:1px solid var(--border);
+           border-radius:12px; padding:16px 18px; }
+  .guide:hover { border-color:var(--accent); }
+  .icon { font-size:1.5rem; line-height:1.3; flex-shrink:0; }
+  .body { min-width:0; }
+  .main { color:var(--text); font-weight:600; text-decoration:none; overflow-wrap:anywhere; }
+  .main::after { content:''; position:absolute; inset:0; border-radius:12px; }   /* 整張卡片都能點 */
+  .guide:hover .main { color:var(--accent); }
+  .guide p { color:var(--text2); font-size:.89rem; margin-top:3px; }
+  .meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:8px; font-size:.8rem; color:var(--text3); }
+  .type { font-weight:600; } .type.html { color:var(--green); } .type.md { color:var(--yellow); }
+  .extra { position:relative; z-index:1; color:var(--accent); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+  [hidden] { display:none !important; }
+  #none { color:var(--text2); padding:20px 0; }
+</style>
+</head>
+<body>
+<!-- 新增教學時：在對應的 section 加一個 li.guide，複製現有的改即可。數量由程式自動計算。
+     ⚠ 本頁公開：不要列入 .gitignore 裡的私人報告，也不要連到含真實金額的文件。 -->
+<div class="wrap">
+<header>
+  <h1>說明總覽</h1>
+  <p class="lead">我做過的教學、設定步驟與開發紀錄，全部從這裡打開。</p>
+</header>
+<nav class="top" aria-label="相關頁面">
+  <a href="projects.html">🗂️ 專案總覽</a>
+  <a href="https://yaojing277.github.io/yt-summaries/index.html" target="_blank" rel="noopener">🎬 影片摘要庫</a>
+</nav>
+<div class="tools">
+  <input type="search" id="q" placeholder="搜尋教學，例如：藍牙、LINE、電視" aria-label="搜尋教學">
+  <span id="result" aria-live="polite">共 18 份</span>
+</div>
+<section class="group">
+  <h2>股票與試算表 <span class="count">4</span></h2>
+  <ul class="guides">
+    <li class="guide" data-type="HTML">
+      <span class="icon" aria-hidden="true">📊</span>
+      <div class="body">
+        <a class="main" href="return_calendar_guide.html" target="_blank" rel="noopener">報酬日曆建置手冊</a>
+        <p>從資料欄位、公式到月曆版面與折線圖，一步步把每日損益做成報酬日曆（表中為示意數字）。</p>
+        <div class="meta"><span class="type html">HTML</span><span>2026-10</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">🧰</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/README_sheet_tools.md" target="_blank" rel="noopener">股價試算：試算表維護工具</a>
+        <p>抓收盤價、補整列、全表健檢，以及改公式前後比對數值的兩支工具怎麼用。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-08</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">🧾</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/README_%E8%82%A1%E7%A5%A8%E8%B2%B7%E8%B3%A3%E7%B4%80%E9%8C%84%E5%8C%AF%E5%85%A5.md" target="_blank" rel="noopener">股票買賣紀錄匯入</a>
+        <p>把券商交割明細擷圖的資料寫進試算表，含交割日與成交日的差別。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-08</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">🔑</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/SHEETS_API_SETUP.md" target="_blank" rel="noopener">Google Sheets API 設定步驟</a>
+        <p>OAuth 2.0 初次設定。現在本機以 Service Account 為主，這份是備援方式。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-08</span></div>
+      </div>
+    </li>
+  </ul>
+</section>
+<section class="group">
+  <h2>LINE 通知 <span class="count">4</span></h2>
+  <ul class="guides">
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">📈</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/LINE%E8%82%A1%E5%83%B9%E9%80%9A%E7%9F%A5%E8%A8%AD%E5%AE%9A%E8%AA%AA%E6%98%8E.md" target="_blank" rel="noopener">LINE 股價即時通知設定</a>
+        <p>每個交易日在指定時間，把台灣股價自動推播到 LINE。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-06</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">🎬</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/YouTube%E9%A0%BB%E9%81%93%E9%80%9A%E7%9F%A5%E8%A8%AD%E5%AE%9A%E8%AA%AA%E6%98%8E.md" target="_blank" rel="noopener">YouTube 頻道新片通知設定</a>
+        <p>早晚各檢查一次頻道，有新影片就推播到 LINE。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-04</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">⏰</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/%E6%97%A5%E6%9C%9F%E6%8F%90%E9%86%92%E9%80%9A%E7%9F%A5%E8%A8%AD%E5%AE%9A%E8%AA%AA%E6%98%8E.md" target="_blank" rel="noopener">日期提醒通知設定</a>
+        <p>輸入日期與天數，到期當天自動推播提醒。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-04</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">💬</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/.claude/skills/line-push/SKILL.md" target="_blank" rel="noopener">LINE 推播：推給自己</a>
+        <p>共用推播工具的用法：傳訊息、驗金鑰、查本月剩餘則數。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-12</span></div>
+      </div>
+    </li>
+  </ul>
+</section>
+<section class="group">
+  <h2>電視與螢幕 <span class="count">3</span></h2>
+  <ul class="guides">
+    <li class="guide" data-type="HTML">
+      <span class="icon" aria-hidden="true">📺</span>
+      <div class="body">
+        <a class="main" href="https://yaojing277.github.io/projects/docs/tv_cast_guide.html" target="_blank" rel="noopener">Mac 推播到電視與手機遙控</a>
+        <p>圖解影片怎麼從 Mac 到電視上，手機又是怎麼控制播放的。</p>
+        <div class="meta"><span class="type html">HTML</span><span>2026-12</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">🖥️</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/tv_web/README.md" target="_blank" rel="noopener">電視網頁開發規範</a>
+        <p>為 BenQ 電視內建瀏覽器寫網頁的限制：只有 ES5、遙控器是虛擬滑鼠。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-11</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">📱</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/BetterDisplay/iPad-%E7%95%B6-Mac-%E8%9E%A2%E5%B9%95-%E8%A8%AD%E5%AE%9A%E8%AA%AA%E6%98%8E.md" target="_blank" rel="noopener">用 iPad mini 當 Mac mini 的唯一螢幕</a>
+        <p>不接實體螢幕，以 BetterDisplay 加 Sidecar 顯示 Mac 畫面。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-08</span></div>
+      </div>
+    </li>
+  </ul>
+</section>
+<section class="group">
+  <h2>Mac 設定與周邊 <span class="count">4</span></h2>
+  <ul class="guides">
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">💻</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/%E6%8F%9B%E9%9B%BB%E8%85%A6%E7%92%B0%E5%A2%83%E9%82%84%E5%8E%9F%E6%8C%87%E5%8D%97.md" target="_blank" rel="noopener">換電腦環境還原指南</a>
+        <p>換新電腦時，依序還原所有工具、指令、腳本與排程。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-10</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">🖱️</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/mouse-side-key/blob/main/%E8%AA%AA%E6%98%8E.md" target="_blank" rel="noopener">MouseSideKey 滑鼠側鍵工具</a>
+        <p>用滑鼠側鍵最大化視窗、移到另一個螢幕，含安裝與重裝步驟。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-12</span><span>🔒 需登入 GitHub</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">🪟</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/macos_multimonitor_dock_fix.md" target="_blank" rel="noopener">多顯示器固定 Dock 位置</a>
+        <p>使用獨立空間時，讓 Dock 不再跳到別的螢幕。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-04</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="MD">
+      <span class="icon" aria-hidden="true">🔵</span>
+      <div class="body">
+        <a class="main" href="https://github.com/yaojing277/jimmy-agent/blob/main/jimmy_scripts/README-restart-bluetooth.md" target="_blank" rel="noopener">開機自動重啟藍牙</a>
+        <p>解決開機後藍牙裝置不會自動連線的問題。</p>
+        <div class="meta"><span class="type md">MD</span><span>2026-08</span></div>
+      </div>
+    </li>
+  </ul>
+</section>
+<section class="group">
+  <h2>程式開發 <span class="count">1</span></h2>
+  <ul class="guides">
+    <li class="guide" data-type="HTML">
+      <span class="icon" aria-hidden="true">🌐</span>
+      <div class="body">
+        <a class="main" href="https://yaojing277.github.io/projects/docs/i18n_shared_translation_guide.html" target="_blank" rel="noopener">多語系翻譯：多系統共用翻譯檔</a>
+        <p>從 Karabiner 繁中化的經驗，談多個系統怎麼共用同一份翻譯。</p>
+        <div class="meta"><span class="type html">HTML</span><span>2026-12</span><a class="extra" href="https://github.com/yaojing277/jimmy-agent/blob/main/docs/i18n_shared_translation_guide.md" target="_blank" rel="noopener">Markdown 版</a></div>
+      </div>
+    </li>
+  </ul>
+</section>
+<section class="group">
+  <h2>開發紀錄 <span class="count">2</span></h2>
+  <ul class="guides">
+    <li class="guide" data-type="HTML">
+      <span class="icon" aria-hidden="true">📓</span>
+      <div class="body">
+        <a class="main" href="wealth_os_devlog.html" target="_blank" rel="noopener">Wealth OS 開發紀錄</a>
+        <p>報酬日曆、每日漲跌與持股維護：需求、做法、踩坑與驗證。</p>
+        <div class="meta"><span class="type html">HTML</span><span>持續更新</span></div>
+      </div>
+    </li>
+    <li class="guide" data-type="HTML">
+      <span class="icon" aria-hidden="true">📓</span>
+      <div class="body">
+        <a class="main" href="stock_automation_devlog.html" target="_blank" rel="noopener">股票自動化家族開發總表</a>
+        <p>股票自動化的架構總覽、踩坑鐵律與歷次紀錄。</p>
+        <div class="meta"><span class="type html">HTML</span><span>持續更新</span></div>
+      </div>
+    </li>
+  </ul>
+</section>
+<p id="none" hidden>沒有符合的教學，換個關鍵字試試。</p>
+</div>
+<script>
+(function () {
+  var q = document.getElementById('q'), items = [].slice.call(document.querySelectorAll('.guide'));
+  function run() {
+    var words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), shown = 0;
+    items.forEach(function (li) {
+      var text = (li.textContent + ' ' + li.closest('.group').querySelector('h2').textContent).toLowerCase();
+      li.hidden = !words.every(function (w) { return text.indexOf(w) >= 0; });
+      if (!li.hidden) shown++;
+    });
+    document.querySelectorAll('.group').forEach(function (g) {
+      var c = g.querySelectorAll('.guide:not([hidden])').length;
+      g.hidden = !c; g.querySelector('.count').textContent = c;
+    });
+    document.getElementById('none').hidden = shown > 0;
+    document.getElementById('result').textContent = words.length ? '找到 ' + shown + ' 份' : '共 ' + shown + ' 份';
+  }
+  q.addEventListener('input', run); run();
+})();
+</script>
+</body>
+</html>

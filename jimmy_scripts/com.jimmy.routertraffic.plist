@@ -8,7 +8,7 @@
 
   安裝(改完 plist 或 router_traffic.py 都要重跑):
     mkdir -p ~/Library/LaunchAgents "$HOME/Library/Application Support/router-traffic"
-    cp jimmy_scripts/router_traffic.py jimmy_scripts/router_traffic_report.html "$HOME/Library/Application Support/router-traffic/"
+    cp jimmy_scripts/router_traffic.py docs/router_traffic_report.html "$HOME/Library/Application Support/router-traffic/"
     cp jimmy_scripts/com.jimmy.routertraffic.plist ~/Library/LaunchAgents/
     launchctl bootout  gui/$(id -u)/com.jimmy.routertraffic 2>/dev/null
     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jimmy.routertraffic.plist

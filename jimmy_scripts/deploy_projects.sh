@@ -12,9 +12,10 @@ DEPLOY_DIR="/tmp/projects_deploy"
 REPO="yaojing277/projects"
 REMOTE="https://${PAT}@github.com/${REPO}.git"
 
-# projects.html 內以相對路徑連到的檔案，改這裡即可增減
+# projects.html 內以相對路徑連到的檔案（本機在 ../docs/，線上在根目錄），改這裡即可增減
 FILES=(
   projects.html
+  guides.html
   stock_automation_devlog.html
   wealth_os_devlog.html
   schedule_runlog.html
@@ -29,7 +30,7 @@ DIRS=(
   yt_summaries
 )
 # ../docs/ 裡要公開的文件 → 線上 docs/（逐一列出、不整個資料夾同步，避免私人文件跟著上線）
-# 頁內連結請寫完整網址：本機的 docs/ 在上一層，相對路徑兩邊對不起來
+# 頁內連結請寫完整網址：本機與 projects.html 同一層、線上在 docs/ 底下，相對路徑兩邊對不起來
 DOCS=(
   tv_cast_guide.html
   i18n_shared_translation_guide.html
@@ -40,7 +41,7 @@ echo "=== 專案總覽頁 部署 ==="
 
 # 0. 來源檔存在性檢查（避免推上去一堆 404）
 for f in "${FILES[@]}"; do
-  [ -f "$SCRIPT_DIR/$f" ] || { echo "✗ 找不到 $SCRIPT_DIR/$f"; exit 1; }
+  [ -f "$DOCS_DIR/$f" ] || { echo "✗ 找不到 $DOCS_DIR/$f"; exit 1; }
 done
 for d in "${DIRS[@]}"; do
   [ -d "$SCRIPT_DIR/$d" ] || { echo "✗ 找不到目錄 $SCRIPT_DIR/$d"; exit 1; }
@@ -81,7 +82,7 @@ fi
 # 3. 同步網頁
 echo "③ 複製網頁..."
 for f in "${FILES[@]}"; do
-  cp "$SCRIPT_DIR/$f" "$DEPLOY_DIR/$f"
+  cp "$DOCS_DIR/$f" "$DEPLOY_DIR/$f"
 done
 for d in "${DIRS[@]}"; do
   rsync -a --delete "$SCRIPT_DIR/$d/" "$DEPLOY_DIR/$d/"
@@ -91,7 +92,7 @@ for f in "${DOCS[@]}"; do
   cp "$DOCS_DIR/$f" "$DEPLOY_DIR/docs/$f"
 done
 # GitHub Pages 首頁：projects.html 另存一份 index.html
-cp "$SCRIPT_DIR/projects.html" "$DEPLOY_DIR/index.html"
+cp "$DOCS_DIR/projects.html" "$DEPLOY_DIR/index.html"
 # 停用 Jekyll，避免底線開頭的檔名/目錄被吃掉
 touch "$DEPLOY_DIR/.nojekyll"
 

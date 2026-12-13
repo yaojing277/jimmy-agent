@@ -29,10 +29,10 @@ draws_js = "const DRAWS = [\n" + "\n".join(draw_lines) + "\n];"
 analysis_js = "const ANALYSIS = " + json.dumps(analysis, ensure_ascii=False) + ";"
 
 # 5. 寫入 HTML
-html = (BASE / "lottery_539_viewer.html").read_text(encoding="utf-8")
+html = (BASE.resolve().parent / "docs" / "lottery_539_viewer.html").read_text(encoding="utf-8")
 html = re.sub(r"const DRAWS = \[.*?\];",   draws_js,    html, flags=re.DOTALL)
 html = re.sub(r"const ANALYSIS = \{.*?\};", analysis_js, html, flags=re.DOTALL)
-(BASE / "lottery_539_viewer.html").write_text(html, encoding="utf-8")
+(BASE.resolve().parent / "docs" / "lottery_539_viewer.html").write_text(html, encoding="utf-8")
 
 print(f"✓ lottery_539_viewer.html 已更新（最新{N}期 + 分析）")
 print(f"  最新：{rows[-1]['date']}  共{len(rows)}期")

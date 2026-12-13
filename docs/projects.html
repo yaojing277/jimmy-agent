@@ -286,6 +286,18 @@
     50% { opacity: 0.4; }
   }
 
+  /* ── 最上方兩個入口 ── */
+  .portal { max-width: 1000px; margin: -16px auto 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .portal a {
+    display: flex; align-items: center; gap: 16px; padding: 18px 22px; text-decoration: none; color: var(--text);
+    background: var(--surface2); border: 1px solid var(--accent); border-radius: var(--radius); transition: background 0.15s;
+  }
+  .portal a:hover { background: #2b3150; }
+  .portal a:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .portal .portal-icon { font-size: 1.9rem; line-height: 1; }
+  .portal strong { display: block; font-size: 1.1rem; }
+  .portal span span { font-size: 0.84rem; color: var(--text2); }
+
   /* ── Responsive ── */
   @media (max-width: 600px) {
     header { flex-direction: column; align-items: flex-start; }
@@ -302,6 +314,17 @@
   </div>
   <div class="last-updated" id="lastUpdated">最後更新：2026-12-13</div>
 </header>
+
+<nav class="portal" aria-label="主要入口">
+  <a href="guides.html">
+    <span class="portal-icon" aria-hidden="true">📚</span>
+    <span><strong>說明總覽</strong><span>所有教學、設定步驟與開發紀錄</span></span>
+  </a>
+  <a href="https://yaojing277.github.io/yt-summaries/index.html" target="_blank" rel="noopener">
+    <span class="portal-icon" aria-hidden="true">🎬</span>
+    <span><strong>影片摘要庫</strong><span>YouTube 影片的 AI 重點摘要</span></span>
+  </a>
+</nav>
 
 <!-- ═══════════════════════════════════════
      主要專案
@@ -868,7 +891,7 @@
         <a class="link-btn secondary" href="https://yaojing277.github.io/yt-summaries/aliang-lev2.html" target="_blank">🎬 阿良專屬庫</a>
         <a class="link-btn secondary" href="https://yaojing277.github.io/yt-summaries/daren.html" target="_blank">🎬 大仁專屬庫</a>
         <a class="link-btn secondary" href="https://yaojing277.github.io/yt-summaries/a8-aba.html" target="_blank">🎬 A8 阿吧專屬庫</a>
-        <a class="link-btn secondary" href="yt_summaries/index.html" target="_blank">📚 本機摘要庫</a>
+        <a class="link-btn secondary" href="https://yaojing277.github.io/projects/yt_summaries/index.html" target="_blank">📚 本機摘要庫</a>
         <a class="link-btn secondary" href="https://github.com/yaojing277/yt-summaries" target="_blank">⑂ GitHub</a>
       </div>
     </div>
@@ -1027,6 +1050,23 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-13</td>
+          <td>📚 <b>新增「說明總覽」頁（<code>guides.html</code>），並與影片摘要庫一起掛到本頁最上方</b>。<br>
+          所有 HTML／Markdown 教學依主題分組、可搜尋；Markdown 連到 GitHub 上排版好的版本，手機也能直接看。</td>
+        </tr>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-13</td>
+          <td>🗂️ <b>本機 HTML 全數由 <code>jimmy_scripts/</code> 搬到 <code>docs/</code></b>（41 份），線上網址不變。<br>
+          部署、每日發佈與各產生器的路徑一併更新；雲端複本位置沒變，所以會在雲端跑的腳本改成<b>兩種位置都找</b>。<br>
+          ⚠ 搬移前先補 <code>.gitignore</code>：原本以固定路徑擋住的私人報告，換了資料夾規則就靜默失效。</td>
+        </tr>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-13</td>
+          <td>⌨️ <b>新增 <code>k7_connect/</code>：按一下圖示連回藍牙鍵盤（Keychron K7）</b>。<br>
+          鍵盤閒置 10 分鐘會休眠斷線。實測斷線後 Mac 呼叫 9 次全部逾時——<b>連線只能由鍵盤端發起</b>，所以 App 的工作是提示按鍵、讓出無線電等它連進來，外呼只當備援。<br>
+          ⚠ 第一版連續外呼 45 秒反而失敗；改成外呼 5 秒就停，停止後約 1 秒鍵盤就連入。成功判準是「已註冊成輸入裝置」，不是「藍牙顯示已連線」。</td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-13</td>
           <td>🎬 <b>YouTube 摘要庫全部頻道改依「影片上架日」由新到舊</b>，越新的影片越上面（總庫與四個專屬頁都適用，取代原本的集數由小到大）。<br>

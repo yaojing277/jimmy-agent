@@ -21,7 +21,7 @@ fi
 
 # 2. 複製網頁
 echo "② 複製網頁..."
-cp "$SCRIPT_DIR/translate_zh_vi.html" "$DEPLOY_DIR/index.html"
+cp "$SCRIPT_DIR/../docs/translate_zh_vi.html" "$DEPLOY_DIR/index.html"
 
 # 3. 推送
 echo "③ 推送到 GitHub..."

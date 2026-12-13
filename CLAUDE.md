@@ -34,8 +34,11 @@
 ## 檔案存放規則
 
 - **文件**（說明頁、教學、報告、整理稿等給人看的 HTML／Markdown／PDF）**預設存放於 `/Users/jimmy/Downloads/jimmy-agent/docs/`**（2026-12-13 起）
-- 其他由 Claude 建立的檔案（腳本、程式用到的網頁與設定），**一律存放於 `/Users/jimmy/Downloads/jimmy-agent/jimmy_scripts/`**
-- 既有文件**留在 `jimmy_scripts/` 不搬**：`projects.html`、兩份 devlog、README 等被部署腳本與排程以固定路徑引用
+- 其他由 Claude 建立的檔案（腳本與設定），**一律存放於 `/Users/jimmy/Downloads/jimmy-agent/jimmy_scripts/`**
+- **HTML 一律放 `docs/`**（2026-12-13 起，`jimmy_scripts/` 第一層 41 份全數搬入，含 `projects.html`、兩份 devlog 與程式用的模板；本檔其他段落提到這些 HTML 時都指 `docs/`）。
+  例外：子資料夾裡的網站與產出（`yt_summaries/`、`lev2_site/`、`tv_web/`、`stock-entry-page/`、`chess_mahjong_server/`）留在原處；README 等 Markdown 也不搬
+- **說明總覽＝`docs/guides.html`**（2026-12-13 起，掛在專案總覽最上方）：**新增任何 HTML／MD 教學，都要在這頁加一張卡片**。該頁公開，只列可公開的文件；MD 連 GitHub blob 網址
+- ⚠ **雲端複本 `stock_notify_tmp/jimmy_scripts/` 的 HTML 位置沒變**：同步時是 `docs/X.html` → `stock_notify_tmp/jimmy_scripts/X.html`。`publish_projects.py`／`drop_stats_publish.py`／`router_traffic.py` 兩種位置都會找
 - ⚠ 本 repo 是 Public，`docs/` 一經提交就公開；含個人財務或帳戶資料的文件要先加進 `.gitignore`。要放上總覽網站，把檔名加進 `deploy_projects.sh` 的 `DOCS`，`projects.html` 的連結寫完整網址（`…/projects/docs/檔名`）
 
 ## 開發偏好
@@ -119,7 +122,7 @@
   grep -oE "python3 [a-z_0-9]+\.py" stock_notify_tmp/.github/workflows/wealth_sync.yml | sort -u
   ```
 - 但 `check_reminders.py`、`youtube_notify.py`、`reminders.json` 放在 `stock_notify_tmp/` **根目錄**。
-- **公開頁有兩條上線路徑，兩條都要同步**：手動 `deploy_projects.sh` 推的是 `jimmy_scripts/` 的本機版，
+- **公開頁有兩條上線路徑，兩條都要同步**：手動 `deploy_projects.sh` 推的是 `docs/` 的本機版，
   每日排程的 `publish_projects.py` 跑在雲端、讀的是 `stock_notify_tmp/jimmy_scripts/`。
   只改本機版，下次排程會把線上蓋回舊版。
 
@@ -380,6 +383,9 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 該機（55SY700，2016 年、Opera TV 平台、**非 Android TV**）沒有開發人員選項／ADB，無法遠端清快取或調效能。
 **電視網頁開發規範見 `jimmy_scripts/tv_web/README.md`**（內建瀏覽器是偽裝成 iPad 的 Opera Presto：
 只有 ES5、無 Promise／fetch；遙控器是**虛擬滑鼠游標**，不觸發 keydown、返回鍵攔不到；可視區 1280×610）。
+
+`k7_connect/`（2026-12-13）：**「連線 K7」App**——點一下把 Keychron K7 藍牙鍵盤連回 Mac。改完 `main.swift` 跑 `build.sh`（產出 `docs/連線 K7.app`，不進版控；Dock 與桌面連結指向它，**勿搬動**）；日誌 `~/Library/Logs/k7_connect.log`；`--check` 只檢查、`--selftest` 會真的斷線重連。
+⚠ **K7 斷線後不回應 Mac 的呼叫**（bluetoothd 記 `STATUS 704`＝page timeout），必須有人按鍵盤；**不可連續外呼**，會擋到鍵盤連進來。要根治閒置斷線＝藍牙模式長按 `Fn+S+O` 約 4 秒關閉自動休眠（較耗電）。
 
 `boox.py`／`boox_push.py`（2026-12-12）：**BOOX Go Color 7 第二代電子閱讀器**以 Wi-Fi ADB 連線與「**推書**」。
 - `boox.py find|status|connect|pair`：以 Wi-Fi **隨機 MAC**（非原廠 MAC）找 IP；裝置設定在 `~/.config/boox_device.json`（**MAC 刻意不寫在本檔**）。

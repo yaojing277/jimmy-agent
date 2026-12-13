@@ -35,6 +35,7 @@ TPE = timezone(timedelta(hours=8))
 SYNC_FILES = {
     "projects.html": "projects.html",
     "projects.html#index": "index.html",          # 同一份內容另存首頁
+    "guides.html": "guides.html",                  # 說明總覽（教學入口）
     "stock_automation_devlog.html": "stock_automation_devlog.html",
     "wealth_os_devlog.html": "wealth_os_devlog.html",
     "schedule_runlog.html": "schedule_runlog.html",
@@ -111,7 +112,10 @@ def sync_pages(pat):
     here = os.path.dirname(os.path.abspath(__file__))
     changed, same, missing = [], [], []
     for src, dst in SYNC_FILES.items():
-        local = os.path.join(here, src.split("#")[0])
+        # 雲端（stock-notify）放在腳本同目錄；本機 2026-12-13 起在 ../docs/
+        name = src.split("#")[0]
+        local = next((p for p in (os.path.join(here, name), os.path.join(here, "..", "docs", name))
+                      if os.path.isfile(p)), os.path.join(here, name))
         if not os.path.isfile(local):
             missing.append(src.split("#")[0])
             continue

@@ -6,7 +6,7 @@ HTML 報告轉 PDF（2026-10-21 起；雲端硬碟不會把 HTML 當網頁顯示
 沒有就退回 Playwright 自帶的 Chromium（本機：pip3 install playwright && python3 -m playwright install chromium）。
 
 用法：
-  python3 html_to_pdf.py investment_since_1020_report.html investment_since_1020_report.pdf
+  python3 html_to_pdf.py ../docs/investment_since_1020_report.html ../docs/investment_since_1020_report.pdf
 """
 import pathlib
 import sys

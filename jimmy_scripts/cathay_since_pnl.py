@@ -29,6 +29,7 @@ import openpyxl
 SHEET = "03_國泰漲跌"
 HIST_SHEET = "21_國泰資產歷史"
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
+DOCS_DIR = os.path.join(OUT_DIR, "..", "docs")   # HTML 一律放 docs/（含金額的報告由 .gitignore 擋住）
 WD = "一二三四五六日"
 # 含帳戶金額的個人註記另存、列入 .gitignore（jimmy-agent 是公開 repo）；沒有這個檔就略過那幾段
 NOTES_FILE = os.path.join(OUT_DIR, "cathay_report_notes.json")
@@ -215,7 +216,7 @@ def get_css():
     """樣式沿用 7/3 報告的 <style>。那份報告不進版控，雲端排程沒有這個檔——
     排程用 --no-files 根本不產 HTML；本機缺檔時退回最簡樣式，不讓整支腳本在載入時就掛掉。"""
     try:
-        src = open(os.path.join(OUT_DIR, "investment_since_0703_report.html"), encoding="utf-8").read()
+        src = open(os.path.join(DOCS_DIR, "investment_since_0703_report.html"), encoding="utf-8").read()
         css = src[src.index("<style>"):src.index("</style>") + 8]
     except (OSError, ValueError):
         css = "<style>body{font-family:sans-serif;margin:24px}table{border-collapse:collapse}td,th{padding:4px 8px}</style>"
@@ -528,7 +529,7 @@ def main():
         if R["end"]["d"] != want:
             sys.exit(f"✗ {SHEET} 最新日期 {R['end']['d']} ≠ 預期 {want}（國泰漲跌可能沒更新成功）；未寫入")
     for ext, fn in (() if a.no_files else (("md", build_md), ("html", build_html))):
-        p = os.path.join(OUT_DIR, f"{a.out}.{ext}")
+        p = os.path.join(DOCS_DIR if ext == "html" else OUT_DIR, f"{a.out}.{ext}")
         with open(p, "w", encoding="utf-8") as f:
             f.write(fn(R, since, src))
         print("寫入", p)

@@ -342,7 +342,7 @@ def set_uri(dev, url, didl, tries=4):
 
 REMOTE_PORT = 8770
 REMOTE_KEY_FILE = os.path.expanduser("~/.config/tv_remote_key")
-REMOTE_HTML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tv_remote.html")
+REMOTE_HTML = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "docs", "tv_remote.html")
 
 
 def remote_key():
