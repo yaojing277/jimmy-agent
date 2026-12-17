@@ -51,6 +51,18 @@ OUT_SHEET = "複委託"           # 本支重寫
 HEADERS = ["代號", "名稱", "股數", "買進均價", "幣別", "買進日", "備註"]
 
 
+def _valid_closes(h):
+    """丟掉收盤為 NaN 的列（2026-12-17 起）。
+
+    yfinance 的最後一列偶爾是收盤 NaN 的不完整列（2026-12-16 14:07 三檔美股同時中招）。
+    NaN 不是 None，會穿過所有 `is None` 檢查，最後在 round() 崩潰、整步失敗。
+    丟掉後取前一筆有效收盤，報價日照實標示；整段都沒有有效值就回空 → 呼叫端留白。
+    """
+    if h is None or not len(h) or "Close" not in h:
+        return h.iloc[0:0] if h is not None else h
+    return h[h["Close"].notna()]
+
+
 def fx_rate(cur):
     """外幣 → TWD。TWD 回 1.0；抓不到回 None（呼叫端留白，不要用舊值硬湊）。"""
     if cur.upper() == "TWD":
@@ -58,7 +70,7 @@ def fx_rate(cur):
     import yfinance as yf
     sym = "TWD=X" if cur.upper() == "USD" else f"{cur.upper()}TWD=X"
     try:
-        h = yf.Ticker(sym).history(period="7d")
+        h = _valid_closes(yf.Ticker(sym).history(period="7d"))
         return float(h["Close"].iloc[-1]) if len(h) else None
     except Exception:
         return None
@@ -68,7 +80,7 @@ def quote(code):
     """回傳 (收盤價, 報價日)；抓不到回 (None, None)。"""
     import yfinance as yf
     try:
-        h = yf.Ticker(code).history(period="7d")
+        h = _valid_closes(yf.Ticker(code).history(period="7d"))
         if not len(h):
             return None, None
         return float(h["Close"].iloc[-1]), h.index[-1].date()
@@ -149,6 +161,10 @@ def main():
     for h in hold:
         px, qd = quote(h["code"])
         fx = rates.get(h["cur"])
+        if px is not None and px != px:      # NaN 保險：視同取不到報價、留白
+            px, qd = None, None
+        if fx is not None and fx != fx:
+            fx = None
         if px is None:
             warn.append(f"{h['code']} 取不到報價")
         if fx is None:
@@ -175,8 +191,16 @@ def main():
     tot_cost = sum((r["cost"] * r["fx"]) for r in rows
                    if r["cost"] is not None and r["fx"])
     tot_pnl = sum(r["pnl_twd"] for r in rows if r["pnl_twd"] is not None)
-    print(f"\n  台幣合計：市值 {tot_mv:,.0f}　成本 {tot_cost:,.0f}　損益 {tot_pnl:+,.0f}"
-          f"（{tot_pnl/tot_cost:+.2%}）" if tot_cost else "")
+    # 有任一檔缺台幣市值 → 合計不完整（2026-12-17 起）：市值／損益合計留白，不寫部分加總。
+    # loan_funding.overseas_twd() 讀 M 欄當負債比率分母，留白它會標「口徑不完整」；
+    # 寫部分加總（甚至 0）則會被當成完整值、比率靜默偏高（判斷鐵律 5）。
+    missing = [r["code"] for r in rows if r["mv_twd"] is None]
+    if missing:
+        print(f"\n  台幣合計：⚠ 不完整（{'、'.join(missing)} 缺報價或匯率），市值與損益合計留白"
+              f"　成本 {tot_cost:,.0f}")
+    else:
+        print(f"\n  台幣合計：市值 {tot_mv:,.0f}　成本 {tot_cost:,.0f}　損益 {tot_pnl:+,.0f}"
+              f"（{tot_pnl/tot_cost:+.2%}）" if tot_cost else "")
     if warn:
         print("\n  ⚠ " + "；".join(sorted(set(warn))))
     print("\n  ⚠ 台幣損益含匯率變動，與原幣損益不可混談；匯率為 yfinance 即期，"
@@ -196,7 +220,7 @@ def main():
                     round(r["mv_twd"]) if r["mv_twd"] is not None else "",
                     round(r["pnl_twd"]) if r["pnl_twd"] is not None else ""])
     out += [[], ["台幣合計", "", "", "", "", "", "", round(tot_cost), "", "", "", "",
-                 round(tot_mv), round(tot_pnl)], [],
+                 "" if missing else round(tot_mv), "" if missing else round(tot_pnl)], [],
             ["口徑說明", "原幣損益＝真實投資績效；台幣損益另含匯率變動，兩者不可混談"],
             ["", "匯率為 yfinance 即期（TWD=X），與券商實際換匯價有差異，僅供估算"],
             ["", "美股收盤為台灣凌晨，台北 14:30 排程抓到的是前一個美股交易日收盤"],
@@ -225,6 +249,9 @@ def main():
         spreadsheetId=u.SPREADSHEET_ID, range=f"{OUT_SHEET}!A1",
         valueInputOption="USER_ENTERED", body={"values": out}).execute()
     print(f"✅ 已寫入「{OUT_SHEET}」分頁（{len(out)} 列）")
+    if missing:
+        # 分頁照寫（能顯示的照顯示），但這一步要亮紅燈，runlog／LINE 才看得到
+        sys.exit(f"✗ 複委託合計不完整：{'、'.join(missing)} 缺報價或匯率（已寫入其餘欄位）")
 
 
 if __name__ == "__main__":
