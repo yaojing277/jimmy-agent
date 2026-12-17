@@ -312,7 +312,7 @@
     <h1>Jimmy 專案總覽</h1>
     <p>個人開發專案、工具程式與自動化腳本</p>
   </div>
-  <div class="last-updated" id="lastUpdated">最後更新：2026-12-13</div>
+  <div class="last-updated" id="lastUpdated">最後更新：2026-12-17</div>
 </header>
 
 <nav class="portal" aria-label="主要入口">
@@ -1050,6 +1050,13 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-17</td>
+          <td>🩹 <b>複委託：yfinance 收盤 NaN 不再讓整步崩潰，合計不完整時留白並亮紅燈</b>。<br>
+          12/16 yfinance 對三檔美股回傳「收盤為 NaN」的不完整列。NaN 不是 None，穿過所有「抓不到就留白」的檢查，在四捨五入時崩潰，當天分頁沒寫入；GitHub 備援隔天凌晨才跑、判定非交易日而跳過，所以沒有補上。<br>
+          修正：報價與匯率先丟掉 NaN 列、取前一筆有效收盤（報價日照實標）；主流程再擋一次。<b>任一檔缺台幣市值時，「台幣合計」的市值與損益留白、不寫部分加總</b>，寫完分頁後該步亮紅燈——否則 <code>loan_funding.py</code> 會把部分加總當成完整值，信貸負債比率在沒人發現的情況下偏高。<br>
+          <b>驗證</b>：模擬「末列 NaN」取到前一筆有效收盤、「整段 NaN」與「空表」回空；模擬全缺與單檔缺報價，合計皆標「不完整」並留白；實際資料寫入分頁後，<code>overseas_twd()</code> 讀回的值與印出的合計一致</td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-13</td>
           <td>📚 <b>新增「說明總覽」頁（<code>guides.html</code>），並與影片摘要庫一起掛到本頁最上方</b>。<br>
