@@ -6,10 +6,9 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/_load_pat.sh"
+source "$SCRIPT_DIR/_deploy_git.sh"
 SRC_DIR="$SCRIPT_DIR/yt_summaries"
-DEPLOY_DIR="/tmp/yt_summaries_deploy"
 REPO="yaojing277/yt-summaries"
-REMOTE="https://${PAT}@github.com/${REPO}.git"
 
 echo "=== 影片摘要庫 部署 ==="
 
@@ -28,16 +27,8 @@ else
   echo "① repo 已存在"
 fi
 
-# 2. 首次執行：clone
-if [ ! -d "$DEPLOY_DIR/.git" ]; then
-  echo "② 首次部署，clone repo..."
-  rm -rf "$DEPLOY_DIR"
-  git clone "$REMOTE" "$DEPLOY_DIR" 2>&1 | grep -v "token" || true
-  [ -d "$DEPLOY_DIR/.git" ] || { echo "✗ clone 失敗"; exit 1; }
-else
-  echo "② 同步遠端..."
-  git -C "$DEPLOY_DIR" pull "$REMOTE" main 2>&1 | grep -v "token" || true
-fi
+# 2. 工作複本＝遠端 main 最新版（壞掉自動重新 clone，見 _deploy_git.sh）
+deploy_prepare yt-summaries "$REPO"
 
 # 3. 同步摘要庫（含刪除遠端已不存在的舊摘要頁）
 echo "③ 複製摘要庫..."
@@ -45,10 +36,7 @@ rsync -a --delete --exclude='.git' "$SRC_DIR/" "$DEPLOY_DIR/"
 
 # 4. 推送
 echo "④ 推送到 GitHub..."
-cd "$DEPLOY_DIR"
-git add -A
-git commit -m "更新摘要庫：$(date '+%Y-%m-%d %H:%M')" 2>/dev/null || echo "  (無變更，跳過)"
-git push "$REMOTE" HEAD:main 2>&1 | grep -v "token" || true
+deploy_push "更新摘要庫：$(date '+%Y-%m-%d %H:%M')"
 
 # 5. 確保 GitHub Pages 已啟用（main 分支根目錄）
 echo "⑤ 檢查 GitHub Pages 設定..."

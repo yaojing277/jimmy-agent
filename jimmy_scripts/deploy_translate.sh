@@ -6,18 +6,13 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/_load_pat.sh"
-DEPLOY_DIR="/tmp/zh_vi_translate_deploy"
+source "$SCRIPT_DIR/_deploy_git.sh"
 REPO="yaojing277/zh-vi-translate"
-REMOTE="https://${PAT}@github.com/${REPO}.git"
 
 echo "=== 中越翻譯 部署 ==="
 
-# 1. 首次執行：clone
-if [ ! -d "$DEPLOY_DIR/.git" ]; then
-  echo "① 首次部署，clone repo..."
-  git clone "$REMOTE" "$DEPLOY_DIR" 2>&1 | grep -v "token" || true
-  [ -d "$DEPLOY_DIR/.git" ] || { echo "✗ clone 失敗，請確認 repo ${REPO} 已建立"; exit 1; }
-fi
+# 1. 工作複本＝遠端 main 最新版（壞掉自動重新 clone，見 _deploy_git.sh）
+deploy_prepare zh-vi-translate "$REPO"
 
 # 2. 複製網頁
 echo "② 複製網頁..."
@@ -25,10 +20,7 @@ cp "$SCRIPT_DIR/../docs/translate_zh_vi.html" "$DEPLOY_DIR/index.html"
 
 # 3. 推送
 echo "③ 推送到 GitHub..."
-cd "$DEPLOY_DIR"
-git add index.html
-git commit -m "更新中越翻譯：$(date '+%Y-%m-%d %H:%M')" 2>/dev/null || echo "  (無變更，跳過)"
-git push "$REMOTE" HEAD:main 2>&1 | grep -v "token" || true
+deploy_push "更新中越翻譯：$(date '+%Y-%m-%d %H:%M')"
 
 # 4. 確保 GitHub Pages 已啟用（main 分支根目錄）
 echo "④ 檢查 GitHub Pages 設定..."

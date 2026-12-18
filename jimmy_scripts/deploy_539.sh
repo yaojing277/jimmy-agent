@@ -5,8 +5,8 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/_load_pat.sh"
-DEPLOY_DIR="/tmp/lotto539_deploy"
-REMOTE="https://${PAT}@github.com/yaojing277/lotto539.git"
+source "$SCRIPT_DIR/_deploy_git.sh"
+REPO="yaojing277/lotto539"
 
 echo "=== 今彩539 更新部署 ==="
 
@@ -20,11 +20,10 @@ python3 "$SCRIPT_DIR/generate_539_html.py"
 
 # 3. 推送到 GitHub Pages
 echo "③ 部署到 GitHub Pages..."
+# 原本假設 /tmp/lotto539_deploy 已存在、從不 clone——/tmp 一被清就直接失敗
+deploy_prepare lotto539 "$REPO"
 cp "$SCRIPT_DIR/../docs/lottery_539_viewer.html" "$DEPLOY_DIR/index.html"
-cd "$DEPLOY_DIR"
-git add index.html
-git commit -m "更新開獎資料：$(date '+%Y-%m-%d')" 2>/dev/null || echo "  (無變更，跳過)"
-git push "$REMOTE" main 2>&1 | grep -v "token"
+deploy_push "更新開獎資料：$(date '+%Y-%m-%d')"
 
 echo ""
 echo "✓ 完成！網頁已更新："

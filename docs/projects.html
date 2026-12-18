@@ -312,7 +312,7 @@
     <h1>Jimmy 專案總覽</h1>
     <p>個人開發專案、工具程式與自動化腳本</p>
   </div>
-  <div class="last-updated" id="lastUpdated">最後更新：2026-12-17</div>
+  <div class="last-updated" id="lastUpdated">最後更新：2026-12-19</div>
 </header>
 
 <nav class="portal" aria-label="主要入口">
@@ -1050,6 +1050,14 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-19</td>
+          <td>🛠 <b>五支部署腳本改用共用的 <code>_deploy_git.sh</code>：工作複本移出 /tmp，推送失敗不再顯示「完成」</b>。<br>
+          起因：部署影片摘要庫時出現 <code>not a git repository</code>，腳本卻照樣印「✓ 完成」、回傳成功。工作複本放在 <code>/tmp</code>，macOS 依時間清理時刪掉了 <code>.git</code> 裡的檔案、留下目錄；腳本只檢查 <code>.git</code> 在不在，而 clone／pull／push 的錯誤全被 <code>|| true</code> 吞掉。<br>
+          ⚠ <b>同一個坑 11/13 在專案總覽的部署腳本就踩過</b>，當時只修了那一支——另外四支（摘要庫、正二分析、中越翻譯、539）都是同一套寫法，539 甚至從不 clone。這次抽成共用模組、五支一起改。<br>
+          修正：複本改放 <code>~/Library/Caches/jimmy-deploy/</code>；每次以 fetch＋reset 對齊遠端（不再合併，排程寫的 <code>runlog.json</code> 不會被蓋掉），同步失敗就重新 clone；每個 git 呼叫保留回傳碼，<b>推完用 <code>ls-remote</code> 向 GitHub 確認遠端 main 已是本機那一版</b>，不符就以錯誤結束。複本設定檔不再存 token，git 輸出一律遮掉 token，PAT 失效時直接報錯、不卡在問帳密。<br>
+          <b>驗證</b>：以本機假遠端測六種情境——首次 clone、內容未變、複本被刪掉 <code>HEAD</code>／<code>config</code>（重現 /tmp 被清）、遠端有別處推的新提交、推送被拒、repo 不存在——前四種成功且保留遠端提交，後兩種回傳 1 並印出原因，輸出與設定檔都沒有 token。真實環境：摘要庫完整部署一次（內容未變、確認遠端一致）、其餘四個 repo 實際 clone 同步成功。</td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-17</td>
           <td>🩹 <b>複委託：yfinance 收盤 NaN 不再讓整步崩潰，合計不完整時留白並亮紅燈</b>。<br>

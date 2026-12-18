@@ -8,9 +8,8 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/_load_pat.sh"
-DEPLOY_DIR="/tmp/projects_deploy"
+source "$SCRIPT_DIR/_deploy_git.sh"
 REPO="yaojing277/projects"
-REMOTE="https://${PAT}@github.com/${REPO}.git"
 
 # projects.html 內以相對路徑連到的檔案（本機在 ../docs/，線上在根目錄），改這裡即可增減
 FILES=(
@@ -64,21 +63,10 @@ else
   echo "① repo 已存在"
 fi
 
-# 2. 首次執行：clone
-# ⚠ 不可只用 `[ -d .git ]` 判斷:macOS 會定期依檔案時間清 /tmp,
-#   把 .git/HEAD 與 .git/config 刪掉卻留下 objects/refs(它們上次部署有被寫到),
-#   於是「目錄還在、但已經不是 repo」——走進 else 分支後 pull/push 全部 fatal。
-#   (2026-11-13 實際踩到。與當天另一個 bug 同一個型態:用「東西在不在」代替「它還能不能用」。)
-#   改用 git 自己判斷,壞掉就重新 clone。
-if ! git -C "$DEPLOY_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  echo "② 首次部署，clone repo..."
-  rm -rf "$DEPLOY_DIR"
-  git clone "$REMOTE" "$DEPLOY_DIR" 2>&1 | grep -v "token" || true
-  [ -d "$DEPLOY_DIR/.git" ] || { echo "✗ clone 失敗"; exit 1; }
-else
-  echo "② 同步遠端..."
-  git -C "$DEPLOY_DIR" pull "$REMOTE" main 2>&1 | grep -v "token" || true
-fi
+# 2. 工作複本＝遠端 main 最新版（壞掉自動重新 clone，見 _deploy_git.sh）
+#   2026-11-13 在這裡先踩過 /tmp 被清的坑，當時只修了本支；2026-12-19 抽成共用、五支一起改。
+#   ⚠ 這個 repo 另有排程 publish_projects.py 寫 runlog.json，以遠端為準才不會把它蓋回舊版。
+deploy_prepare projects "$REPO"
 
 # 3. 同步網頁
 echo "③ 複製網頁..."
@@ -99,10 +87,7 @@ touch "$DEPLOY_DIR/.nojekyll"
 
 # 4. 推送
 echo "④ 推送到 GitHub..."
-cd "$DEPLOY_DIR"
-git add -A
-git commit -m "更新專案總覽：$(date '+%Y-%m-%d %H:%M')" 2>/dev/null || echo "  (無變更，跳過)"
-git push "$REMOTE" HEAD:main 2>&1 | grep -v "token" || true
+deploy_push "更新專案總覽：$(date '+%Y-%m-%d %H:%M')"
 
 # 5. 確保 GitHub Pages 已啟用（main 分支根目錄）
 echo "⑤ 檢查 GitHub Pages 設定..."
