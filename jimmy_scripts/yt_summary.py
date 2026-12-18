@@ -25,6 +25,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 import sys
@@ -316,32 +317,68 @@ def save_cached_transcript(video_id: str, snippets, lang: str, auto: bool, sourc
 
 # ---------------------------------------------------------------- Whisper fallback（無字幕影片）
 
+# Homebrew 的 yt-dlp 跟著 brew 更新、跑在新版 Python；本機 Python 3.9 的 yt_dlp 套件已停在舊版
+# （新版不再支援 3.9）。YouTube 改版後舊版常抓不到格式，所以下載音軌優先用 CLI。
+# ⚠ 寫絕對路徑：Hammerspoon（hs.task）給的 PATH 很精簡，只靠 which 會找不到。
+YTDLP_CLI_CANDIDATES = ("/opt/homebrew/bin/yt-dlp", "/usr/local/bin/yt-dlp")
+
+
+def _download_audio(video_id: str, audio_path: str, cookies: str = None):
+    """下載音軌到 audio_path（副檔名可能被 yt-dlp 換掉，呼叫端自己找 audio.*）。
+
+    2026-12-19：原本只用 Python 套件＋強制 player_client=android，結果所有無字幕影片
+    一律「Requested format is not available」——android client 已拿不到格式，
+    而舊版套件改用預設 client 又回「The page needs to be reloaded」。
+    依序嘗試：① 新版 CLI、預設 client ② Python 套件、預設 client ③ Python 套件、android。
+    全部失敗才丟 RuntimeError，訊息附上每一種的失敗原因。
+    """
+    url = f"https://www.youtube.com/watch?v={video_id}"
+    stem = os.path.splitext(audio_path)[0]
+    cookiefile = str(Path(cookies).expanduser()) if cookies else None
+    errors = []
+
+    cli = next((p for p in YTDLP_CLI_CANDIDATES if os.access(p, os.X_OK)),
+               shutil.which("yt-dlp"))
+    if cli:
+        cmd = [cli, "-q", "--no-warnings", "--no-playlist", "-f", "bestaudio/best",
+               "-o", stem + ".%(ext)s", url]
+        if cookiefile:
+            cmd[1:1] = ["--cookies", cookiefile]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+            if r.returncode == 0 and glob.glob(stem + ".*"):
+                return
+            errors.append(f"CLI：{(r.stderr or r.stdout).strip()[-200:]}")
+        except Exception as e:
+            errors.append(f"CLI：{type(e).__name__}：{e}")
+
+    import yt_dlp
+    for client in (None, "android"):
+        opts = {"format": "bestaudio/best", "outtmpl": stem + ".%(ext)s",
+                "quiet": True, "no_warnings": True, "noplaylist": True}
+        if client:
+            opts["extractor_args"] = {"youtube": {"player_client": [client]}}
+        if cookiefile:
+            opts["cookiefile"] = cookiefile
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                ydl.download([url])
+            if glob.glob(stem + ".*"):
+                return
+        except Exception as e:
+            errors.append(f"套件（{client or '預設'}）：{str(e)[-200:]}")
+    raise RuntimeError("音軌下載失敗，無法轉錄：" + "｜".join(errors))
+
+
 def transcribe_with_whisper(video_id: str, model_size: str = WHISPER_MODEL_SIZE,
                             cookies: str = None):
     """下載音軌並用本地 Whisper 轉錄，回傳格式與 fetch_transcript 相同：
     (snippets, 語言碼, 是否自動字幕=True)。失敗丟出 RuntimeError。
     """
-    import yt_dlp
-
     with tempfile.TemporaryDirectory() as tmpdir:
         audio_path = os.path.join(tmpdir, "audio.m4a")
         print("📥 無字幕，改用 yt-dlp 下載音軌...")
-        ydl_opts = {
-            "format": "bestaudio/best",
-            "outtmpl": audio_path,
-            "quiet": True,
-            "no_warnings": True,
-            "noplaylist": True,
-            # web client 目前常被 YouTube 要求 PO Token 而失敗，android client 不需要
-            "extractor_args": {"youtube": {"player_client": ["android"]}},
-        }
-        if cookies:
-            ydl_opts["cookiefile"] = str(Path(cookies).expanduser())
-        try:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                ydl.download([f"https://www.youtube.com/watch?v={video_id}"])
-        except Exception as e:
-            raise RuntimeError(f"音軌下載失敗，無法轉錄：{e}") from e
+        _download_audio(video_id, audio_path, cookies)
 
         if not os.path.exists(audio_path):
             # yt-dlp 依來源格式可能加副檔名，找實際產出檔

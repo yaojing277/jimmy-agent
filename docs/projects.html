@@ -1052,6 +1052,14 @@
       <tbody>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-19</td>
+          <td>🩹 <b>影片摘要：無字幕影片抓不到音軌的問題修好了（改用 Homebrew 的新版 yt-dlp）</b>。<br>
+          起因：一部沒有字幕的 Shorts 在「下載音軌」一步固定失敗（<code>Requested format is not available</code>）。逐一排除：腳本<b>強制用 android 用戶端</b>（當初為了繞過 PO Token）已拿不到任何格式，新版 yt-dlp 搭 android 一樣失敗；而本機 Python 3.9 的 yt_dlp 套件停在舊版（新版不再支援 3.9），改用預設用戶端又回「page needs to be reloaded」。<b>只有新版 CLI＋預設用戶端抓得到</b>。<br>
+          ⚠ 影響範圍是<b>所有無字幕影片</b>，不只 Shorts——卡哇KAWA 整個頻道都沒有字幕，新片自動摘要會卡在這一步。<br>
+          修正：<code>_download_audio()</code> 依序嘗試 ① Homebrew CLI（絕對路徑，Hammerspoon 底下的 PATH 找不到它）② 套件＋預設用戶端 ③ 套件＋android，全失敗才報錯並附上每一種的原因；會員影片的 cookie 照帶。<br>
+          <b>驗證</b>：有 CLI 時直接下載成功；模擬找不到 CLI 時兩種套件路徑都試完、錯誤訊息列出各自原因；該部 Shorts 以新流程完成轉錄與摘要並上線。</td>
+        </tr>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-19</td>
           <td>🛠 <b>五支部署腳本改用共用的 <code>_deploy_git.sh</code>：工作複本移出 /tmp，推送失敗不再顯示「完成」</b>。<br>
           起因：部署影片摘要庫時出現 <code>not a git repository</code>，腳本卻照樣印「✓ 完成」、回傳成功。工作複本放在 <code>/tmp</code>，macOS 依時間清理時刪掉了 <code>.git</code> 裡的檔案、留下目錄；腳本只檢查 <code>.git</code> 在不在，而 clone／pull／push 的錯誤全被 <code>|| true</code> 吞掉。<br>
           ⚠ <b>同一個坑 11/13 在專案總覽的部署腳本就踩過</b>，當時只修了那一支——另外四支（摘要庫、正二分析、中越翻譯、539）都是同一套寫法，539 甚至從不 clone。這次抽成共用模組、五支一起改。<br>
