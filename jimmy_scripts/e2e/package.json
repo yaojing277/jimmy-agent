@@ -1,0 +1,16 @@
+{
+  "name": "jimmy-e2e",
+  "version": "1.0.0",
+  "description": "Playwright E2E：跌幅查詢、象棋麻將、摘要閱讀站",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  },
+  "private": true
+}

@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import re
 from datetime import datetime
 from functools import partial
@@ -30,8 +31,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-PUB = BASE / "yt_summaries"
-PRIV = BASE / ".yt_private_summaries"
+# 環境變數只給 E2E 測試用（jimmy_scripts/e2e/）：指向假資料，測試時不讀會員摘要
+PUB = Path(os.environ.get("YT_SERVE_PUB") or BASE / "yt_summaries").resolve()
+PRIV = Path(os.environ.get("YT_SERVE_PRIV") or BASE / ".yt_private_summaries").resolve()
 DEFAULT_PORT = 8767      # 8765＝買進紀錄輸入、8766＝跌幅查詢，往後排
 
 
