@@ -290,7 +290,7 @@
 | `price_audit.py` | 「**驗價格**」以 TWSE／TPEx 官方當日**最高／最低價**檢驗「股票買賣紀錄」每一筆成交價是否可能成交：`--code`／`--since`／`--tol`（預設 0.3%，用來吸收盤中零股與整股的區間差）。**記帳流程的第 0 步**（寫完買賣紀錄、還沒併入快照之前）。⚠ 成交價打錯是**其他檢查全部抓不到**的一類錯誤——手續費公式會自洽、合法跳動價位也過、股數護欄更抓不到，但一筆就可能差上千元。首次執行即抓到 00878 列315（21.19→22.19）與 00919 列360（23.25 落在同日 00878 的區間）|
 | `rebuild_cost_basis.py` | 「**重算成本**」依「股票買賣紀錄」重建持有成本，校正 `Jimmy_YYMMDD` 快照的 B 欄買進價：`check`（只比對）／`apply --yes`（寫回）。**記帳流程的第三步**：寫買賣紀錄 → 併入快照股數 → 跑這支 → 「更新所有分頁」。口徑＝Σ 買進應收付(含手續費)，賣出以**先進先出**扣除（`COST_METHOD="fifo"`，**2026-11-20 起**，與元大 App 持有成本同口徑；取代 2026-09-29 的加權平均決定，鴻海部分賣出後重建值與 App 逐元相同），分割前股數依「股票分割」換算。⚠ 口徑切換造成的大差異會被 5% 護欄擋下（那是對的），**不可放寬**——改依 App 持有成本人工寫入。無法重建的標的（凱基金等）部分賣出後一律取 App 持有成本。⚠ 三道護欄缺一不可：**股數對不上就跳過**（買賣紀錄只涵蓋 2025-06 後，硬套會把成本改到大錯）、**`_刪` 字尾的作廢列排除**、**差異超過 5% 就跳過**（擋下員工認股這種成本口徑不同的標的）|
 | `cash_balance.py` | 「**更新現金**」（2026-11-30 起）：各帳戶現金餘額存「股價試算／`現金明細`」分頁（由新到舊、每次整批保留；欄位 記錄日／帳戶／餘額／餘額日期／備註，每批末列為合計），`push` 把**最新一批合計**寫進 xlsm `12_設定` **B6**（現金）並更新 **B20**（資料更新日）。`record --date YYYY/MM/DD [--expect-total 畫面合計] [--replace] 帳戶=餘額[@MM/DD]…`／`push`（預覽）／`push --yes`／`show`。寫完要跑「更新所有分頁」`--date <最新交易日>` 與 `loan_funding.py`（B6 被 Dashboard、`05` B13、`09_壓力測試`、`16_資產歷史` 淨資產、信貸負債比率分母引用）。⚠ `--expect-total` 對不上就不寫（防漏打帳戶）；**餘額日期早於記錄日 30 天以上標 ⚠**——總數混了舊資料不會報錯。⚠ 試算表的日期欄寫入後是日期序列，讀取一律用 `FORMATTED_VALUE` |
-| `backup_private.sh` | 「**備份私密設定**」把不進版控、又無法重新產生的檔案同步到 `yaojing277/dotfiles`（Private）的 `jimmy_scripts_private/`：`cathay_report_notes.json`（人工註記，**救不回**）、`loan_config.json`、`line_secrets.json`、`yt_queue_secrets.json`（摘要佇列的 `/exec` 網址與密鑰，**重新部署會換網址**＝救不回，手機捷徑得跟著改）。預覽／`--push`，冪等（內容沒變不產生空提交）。⚠ **憑證刻意不備份**（`gh_pat`／`credentials.json`／`token.json` 都能重新產生，不該進 git） |
+| `backup_private.sh` | 「**備份私密設定**」把不進版控、又無法重新產生的檔案同步到 `yaojing277/dotfiles`（Private）的 `jimmy_scripts_private/`：`cathay_report_notes.json`（人工註記，**救不回**）、`loan_config.json`、`line_secrets.json`、`yt_queue_secrets.json`（摘要佇列的 `/exec` 網址與密鑰，**重新部署會換網址**＝救不回，手機捷徑得跟著改）。預覽／`--push`，冪等（資料檔沒變就不提交）。⚠ **2026-12-20 前這道防呆是死碼**：README 帶時間戳又和資料檔一起 `add`，「沒有差異」一次也沒成立過——所以該 repo 2026-12-20 以前的提交歷史記的是「跑過幾次」而非「設定變動幾次」，**不要拿它查某份設定上次何時修改**。⚠ **憑證刻意不備份**（`gh_pat`／`credentials.json`／`token.json` 都能重新產生，不該進 git） |
 | `auth_sheets.py` / `reauth_sheets.py` | Google Sheets OAuth 授權／重授權（token 約 7 天過期）；`reauth_sheets.py --drive` 可加授 Google Drive 權限。**2026-11-05 起本機主要走 Service Account、OAuth 只是備援**，一般記帳不會再撞到過期（見重要慣例） |
 
 常用指令：
@@ -815,7 +815,7 @@ Drive zip 快照以 OAuth `files().update` 就地覆蓋（ID 不變；Drive 連�
   排程的 `publish_projects.py` 只同步檔案、**不會代寫**（2026-09-02～09-26 曾因此空窗三週）。
   純使用行為（跑一次摘要、查一次股價）不算異動。細節見 memory（[[feedback-devlog-version-entry]]）。
 - **兩份 devlog（HTML，倒序，新紀錄加在最上面）**：`stock_automation_devlog.html`（股票自動化家族總表，
-  2026-04-12 起 **41 則**，含架構總覽表與三條踩坑鐵律）、`wealth_os_devlog.html`（Wealth OS 專屬，
+  2026-04-12 起 **42 則**，含架構總覽表與三條踩坑鐵律）、`wealth_os_devlog.html`（Wealth OS 專屬，
   2026-07-11 起 **56 則**）。格式沿用 `~/Downloads/docs/devlog.html` 模板。
 - ⚠ **devlog 比版本紀錄容易落後**（曾落後四週，而版本紀錄是齊的，因為那個有順手補的習慣）。
   📌 **補舊帳可行的前提是當時留了紀錄**：2026-11-08 補完的 15 則是依 **commit 內文＋版本紀錄＋本檔**
