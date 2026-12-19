@@ -6,6 +6,9 @@
 # 【為什麼需要】
 # 有些檔案含個人財務數字，不能進公開的 jimmy-agent，但換電腦時又一定要有。
 # 其中 cathay_report_notes.json 是**人工撰寫、無法自動重建**的——只要這台電腦掛了就沒了。
+# yt_queue_secrets.json 同理：Apps Script 的 /exec 網址由 Google 在部署時產生，
+# **重新部署會換一個新網址**，手機捷徑就得跟著改；密鑰也只存在這台電腦與手機捷徑裡。
+# ⚠ 它雖然是「密鑰」，但不屬於下面那條「憑證不備份」——憑證能重新產生，這個不能。
 # 備份目的地用 yaojing277/dotfiles（Private Repo，換電腦指南已指定它為私密設定存放處）。
 #
 # 【⚠ 刻意不備份「憑證」】
@@ -28,6 +31,7 @@ FILES=(
   "cathay_report_notes.json"         # 國泰報告人工註記 ← 無法自動重建
   "loan_config.json"                 # 信貸參數（與 GitHub secret LOAN_CONFIG_JSON 同內容）
   "line_secrets.json"                # LINE 金鑰（目前可能尚未建立，不存在就略過）
+  "yt_queue_secrets.json"            # 手機摘要佇列的 /exec 網址與密鑰 ← 無法自動重建
 )
 
 PUSH=0

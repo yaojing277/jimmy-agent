@@ -6,6 +6,8 @@ jimmy_scripts/token.json.*
 jimmy_scripts/credentials.json
 jimmy_scripts/stock-sheet-*.json
 jimmy_scripts/line_secrets.json
+# 手機摘要佇列的 Apps Script /exec 網址與密鑰(網址＝鑰匙,不可進公開 repo)
+jimmy_scripts/yt_queue_secrets.json
 # 字幕／轉錄快取
 jimmy_scripts/.yt_transcript_cache/
 *.pyc

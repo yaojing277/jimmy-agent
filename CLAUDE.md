@@ -290,7 +290,7 @@
 | `price_audit.py` | 「**驗價格**」以 TWSE／TPEx 官方當日**最高／最低價**檢驗「股票買賣紀錄」每一筆成交價是否可能成交：`--code`／`--since`／`--tol`（預設 0.3%，用來吸收盤中零股與整股的區間差）。**記帳流程的第 0 步**（寫完買賣紀錄、還沒併入快照之前）。⚠ 成交價打錯是**其他檢查全部抓不到**的一類錯誤——手續費公式會自洽、合法跳動價位也過、股數護欄更抓不到，但一筆就可能差上千元。首次執行即抓到 00878 列315（21.19→22.19）與 00919 列360（23.25 落在同日 00878 的區間）|
 | `rebuild_cost_basis.py` | 「**重算成本**」依「股票買賣紀錄」重建持有成本，校正 `Jimmy_YYMMDD` 快照的 B 欄買進價：`check`（只比對）／`apply --yes`（寫回）。**記帳流程的第三步**：寫買賣紀錄 → 併入快照股數 → 跑這支 → 「更新所有分頁」。口徑＝Σ 買進應收付(含手續費)，賣出以**先進先出**扣除（`COST_METHOD="fifo"`，**2026-11-20 起**，與元大 App 持有成本同口徑；取代 2026-09-29 的加權平均決定，鴻海部分賣出後重建值與 App 逐元相同），分割前股數依「股票分割」換算。⚠ 口徑切換造成的大差異會被 5% 護欄擋下（那是對的），**不可放寬**——改依 App 持有成本人工寫入。無法重建的標的（凱基金等）部分賣出後一律取 App 持有成本。⚠ 三道護欄缺一不可：**股數對不上就跳過**（買賣紀錄只涵蓋 2025-06 後，硬套會把成本改到大錯）、**`_刪` 字尾的作廢列排除**、**差異超過 5% 就跳過**（擋下員工認股這種成本口徑不同的標的）|
 | `cash_balance.py` | 「**更新現金**」（2026-11-30 起）：各帳戶現金餘額存「股價試算／`現金明細`」分頁（由新到舊、每次整批保留；欄位 記錄日／帳戶／餘額／餘額日期／備註，每批末列為合計），`push` 把**最新一批合計**寫進 xlsm `12_設定` **B6**（現金）並更新 **B20**（資料更新日）。`record --date YYYY/MM/DD [--expect-total 畫面合計] [--replace] 帳戶=餘額[@MM/DD]…`／`push`（預覽）／`push --yes`／`show`。寫完要跑「更新所有分頁」`--date <最新交易日>` 與 `loan_funding.py`（B6 被 Dashboard、`05` B13、`09_壓力測試`、`16_資產歷史` 淨資產、信貸負債比率分母引用）。⚠ `--expect-total` 對不上就不寫（防漏打帳戶）；**餘額日期早於記錄日 30 天以上標 ⚠**——總數混了舊資料不會報錯。⚠ 試算表的日期欄寫入後是日期序列，讀取一律用 `FORMATTED_VALUE` |
-| `backup_private.sh` | 「**備份私密設定**」把不進版控、又無法重新產生的檔案同步到 `yaojing277/dotfiles`（Private）的 `jimmy_scripts_private/`：`cathay_report_notes.json`（人工註記，**救不回**）、`loan_config.json`、`line_secrets.json`。預覽／`--push`，冪等（內容沒變不產生空提交）。⚠ **憑證刻意不備份**（`gh_pat`／`credentials.json`／`token.json` 都能重新產生，不該進 git） |
+| `backup_private.sh` | 「**備份私密設定**」把不進版控、又無法重新產生的檔案同步到 `yaojing277/dotfiles`（Private）的 `jimmy_scripts_private/`：`cathay_report_notes.json`（人工註記，**救不回**）、`loan_config.json`、`line_secrets.json`、`yt_queue_secrets.json`（摘要佇列的 `/exec` 網址與密鑰，**重新部署會換網址**＝救不回，手機捷徑得跟著改）。預覽／`--push`，冪等（內容沒變不產生空提交）。⚠ **憑證刻意不備份**（`gh_pat`／`credentials.json`／`token.json` 都能重新產生，不該進 git） |
 | `auth_sheets.py` / `reauth_sheets.py` | Google Sheets OAuth 授權／重授權（token 約 7 天過期）；`reauth_sheets.py --drive` 可加授 Google Drive 權限。**2026-11-05 起本機主要走 Service Account、OAuth 只是備援**，一般記帳不會再撞到過期（見重要慣例） |
 
 常用指令：
@@ -347,7 +347,7 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 
 | 元件 | 角色 |
 |---|---|
-| `yt_queue_appscript.gs` | 捷徑打的小後端：驗密鑰 → 追加一列到 `摘要佇列`，**不讀也不改其他分頁**。部署為網頁應用程式（執行身分「我」、存取權「任何人」——捷徑沒有登入狀態）。⚠ **`/exec` 網址與 SECRET 不可進本 repo**（Public），放 `line_secrets.json` 旁邊由 `backup_private.sh` 帶走 |
+| `yt_queue_appscript.gs` | 捷徑打的小後端：驗密鑰 → 追加一列到 `摘要佇列`，**不讀也不改其他分頁**。部署為網頁應用程式（執行身分「我」、存取權「任何人」——捷徑沒有登入狀態）。⚠ **`/exec` 網址與 SECRET 不可進本 repo**（Public）：記進 `yt_queue_secrets.json`（`.gitignore` 已擋，格式見 `.gs` 檔頭），由 `backup_private.sh` 帶去私人 dotfiles。**Mac 端用不到這兩個值**（取件走 SA），它們只給手機捷徑用 |
 | `yt_queue_watch.py` | 取件：`init`／`add <網址>`／`run [--limit 3] [--dry-run]`／`show`。狀態 空白/待處理 → 處理中 → 完成\|失敗 |
 | `hs_yt_queue.lua` | 常駐（Hammerspoon，symlink 到 `~/.hammerspoon/`）：每 5 分鐘取件、**⌃⌥⌘Y 立即取件**，並看守本機閱讀站。日誌 `~/Library/Logs/yt_queue_watch.log` |
 | `yt_summary_log.py` | 寫 xlsm 的 `00_摘要紀錄` 分頁（`init`／`show`／`log`）。欄位：時間／來源／影片網址／標題／頻道／狀態／字幕來源／摘要頁／備註，由新到舊、留 500 列 |

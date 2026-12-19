@@ -12,6 +12,17 @@
  *      執行身分：我
  *      具有存取權的使用者：**任何人**（捷徑沒有登入狀態，只能這樣）
  * 4. 複製那個 /exec 網址，填進 iOS 捷徑
+ * 5. 把網址與密鑰記進 jimmy_scripts/yt_queue_secrets.json（**不進版控**，
+ *    由 backup_private.sh 備份到私人 dotfiles），格式：
+ *      {
+ *        "exec_url": "https://script.google.com/macros/s/<部署ID>/exec",
+ *        "secret":   "<上面那串隨機字>",
+ *        "deployed": "YYYY-MM-DD"
+ *      }
+ *    ⚠ 這個網址**無法重新產生**——重新部署會換成新的一個，手機捷徑就得跟著改。
+ *    所以它不屬於「憑證能重發、不必備份」那一類。
+ *
+ * 📌 Mac 端完全用不到這兩個值（取件走 Service Account），它們只給手機捷徑用。
  *
  * ⚠ 「任何人」＝網址等於鑰匙。所以一定要帶 SECRET，並且：
  *    - 這支腳本**只會 append 一列到「摘要佇列」**，不讀也不改其他分頁
