@@ -38,6 +38,16 @@ from pathlib import Path
 #   從 sheets_writer import 會偷偷變成 OAuth，約 7 天就過期。
 from update_stock_price import SPREADSHEET_ID, get_service, get_sheet_props
 
+# Sheets 的暫時性錯誤要重試,否則一次抖動就讓整輪取件崩掉。
+# 2026-12-19 實測:讀佇列收到 HttpError 503(The service is currently unavailable),
+# 整個 run 當場 traceback——當下佇列是空的所以沒有損失,但有待處理項目時撞上就整輪跳過,
+# 而 Hammerspoon 看守只會記一行日誌,不會有人發現(靜默失效)。
+# ⚠ 用 googleapiclient 內建的 num_retries,不自己寫退避迴圈:它已處理 5xx、429、
+#   403-rateLimit(但**不**重試 403 權限不足)與連線層中斷,並做隨機化指數退避。
+# ⚠ 這裡刻意**每一個** execute() 都帶:只補讀取那一個,寫回狀態時撞 503 一樣會讓
+#   「處理中」卡死在分頁上(摘要其實做完了),那種不一致比直接失敗更難查。
+SHEETS_RETRIES = 5
+
 QUEUE_TAB = "摘要佇列"
 HEADERS = ["加入時間", "影片網址", "狀態", "處理時間", "備註"]
 RANGE = f"{QUEUE_TAB}!A:E"
@@ -51,7 +61,7 @@ def _read(service) -> list:
     """回傳 [(列號, [A..E])]，不含表頭。"""
     res = service.spreadsheets().values().get(
         spreadsheetId=SPREADSHEET_ID, range=RANGE,
-        valueRenderOption="FORMATTED_VALUE").execute()
+        valueRenderOption="FORMATTED_VALUE").execute(num_retries=SHEETS_RETRIES)
     rows = res.get("values", [])
     out = []
     for i, r in enumerate(rows[1:], start=2):
@@ -69,7 +79,8 @@ def _set(service, row: int, status: str, note: str = None):
         rng = f"{QUEUE_TAB}!C{row}:E{row}"
     service.spreadsheets().values().update(
         spreadsheetId=SPREADSHEET_ID, range=rng,
-        valueInputOption="USER_ENTERED", body={"values": [vals]}).execute()
+        valueInputOption="USER_ENTERED",
+        body={"values": [vals]}).execute(num_retries=SHEETS_RETRIES)
 
 
 def init_tab(service):
@@ -82,10 +93,11 @@ def init_tab(service):
         body={"requests": [{"addSheet": {"properties": {
             "title": QUEUE_TAB, "index": 0,
             "gridProperties": {"frozenRowCount": 1},
-        }}}]}).execute()
+        }}}]}).execute(num_retries=SHEETS_RETRIES)
     service.spreadsheets().values().update(
         spreadsheetId=SPREADSHEET_ID, range=f"{QUEUE_TAB}!A1:E1",
-        valueInputOption="RAW", body={"values": [HEADERS]}).execute()
+        valueInputOption="RAW",
+        body={"values": [HEADERS]}).execute(num_retries=SHEETS_RETRIES)
     print(f"✅ 已建立分頁「{QUEUE_TAB}」（手機捷徑只要 append 一列 A:B）")
 
 
@@ -94,7 +106,8 @@ def add(service, url: str, when: str = None):
         spreadsheetId=SPREADSHEET_ID, range=RANGE,
         valueInputOption="USER_ENTERED", insertDataOption="INSERT_ROWS",
         body={"values": [[when or datetime.now().strftime("%Y-%m-%d %H:%M"),
-                          url, "待處理", "", ""]]}).execute()
+                          url, "待處理", "", ""]]}
+    ).execute(num_retries=SHEETS_RETRIES)
     print(f"✅ 已排入佇列：{url}")
 
 
