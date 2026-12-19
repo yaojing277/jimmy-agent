@@ -655,6 +655,35 @@ CHANNEL_PAGES = {
     "A8 阿吧": "a8-aba.html",
 }
 
+# 「其它」＝不屬於上面任何一個專屬頻道的全部影片（2026-12-20 Jimmy 指定）。
+# ⚠ 它是**補集**,不是一個頻道名:CHANNEL_PAGES 多一行,這頁就自動少一批影片,
+#   不必也不可以在這裡維護第二份清單——兩份清單遲早會對不起來,而且不會報錯。
+OTHER_KEY = "其它"
+OTHER_PAGE = "other.html"
+
+
+def in_channel(entry: dict, key: str) -> bool:
+    """entry 是否屬於 key 這一頁。key 可以是頻道名,或 OTHER_KEY(補集)。"""
+    ch = entry.get("channel") or ""
+    if key == OTHER_KEY:
+        return ch not in CHANNEL_PAGES
+    return ch == key
+
+
+def index_pages(entries: list) -> list:
+    """回傳 [(key, 檔名, 部數)],只含真的有影片的頁。
+
+    總館的入口連結與 write_index_pages 都讀這一份,所以「頁面存在」與
+    「入口出現」永遠一致——分開寫的話,key 打錯會變成入口連到 404,
+    或頁面產生了卻沒有入口,兩種都不會報錯。
+    """
+    out = []
+    for key, fname in list(CHANNEL_PAGES.items()) + [(OTHER_KEY, OTHER_PAGE)]:
+        n = sum(1 for e in entries if in_channel(e, key))
+        if n:
+            out.append((key, fname, n))
+    return out
+
 
 def attach_upload_dates(entries: list) -> list:
     """替每部影片補 `_upload`（上架日），回傳副本、不寫進 summaries.json。
@@ -711,9 +740,10 @@ def render_item(e: dict) -> str:
 def render_index_html(entries: list, channel: str = None) -> str:
     """channel 給值就只收該頻道,產出專屬摘要庫頁。"""
     if channel:
-        entries = [e for e in entries if (e.get("channel") or "") == channel]
+        entries = [e for e in entries if in_channel(e, channel)]
         title = f"{channel} 摘要庫"
-        head = f'<h1>🎬 {esc(channel)}</h1>'
+        label = "其它頻道" if channel == OTHER_KEY else channel
+        head = f'<h1>🎬 {esc(label)}</h1>'
         nav = '<div class="meta" style="margin-top:10px">' \
               '<a href="index.html">← 回總摘要庫</a></div>'
     else:
@@ -721,10 +751,9 @@ def render_index_html(entries: list, channel: str = None) -> str:
         head = "<h1>🎬 影片摘要庫</h1>"
         # 有專屬頁的頻道,在總館頂端給一個入口
         links = [
-            f'<a class="badge" style="color:var(--accent)" href="{esc(f)}">{esc(ch)} '
-            f'{sum(1 for e in entries if (e.get("channel") or "") == ch)} 部 →</a>'
-            for ch, f in CHANNEL_PAGES.items()
-            if any((e.get("channel") or "") == ch for e in entries)
+            f'<a class="badge" style="color:var(--accent)" href="{esc(f)}">'
+            f'{esc(ch)} {n} 部 →</a>'
+            for ch, f, n in index_pages(entries)
         ]
         nav = ('<div style="margin-top:12px">專屬摘要庫　' + "".join(links) + "</div>"
                if links else "")
@@ -753,10 +782,9 @@ def write_index_pages(entries: list):
     """寫出總摘要庫與各頻道專屬頁。"""
     entries = attach_upload_dates(entries)
     (OUT_DIR / "index.html").write_text(render_index_html(entries), encoding="utf-8")
-    for ch, fname in CHANNEL_PAGES.items():
-        if any((e.get("channel") or "") == ch for e in entries):
-            (OUT_DIR / fname).write_text(
-                render_index_html(entries, channel=ch), encoding="utf-8")
+    for ch, fname, _n in index_pages(entries):
+        (OUT_DIR / fname).write_text(
+            render_index_html(entries, channel=ch), encoding="utf-8")
 
 
 def update_index(entry: dict):
