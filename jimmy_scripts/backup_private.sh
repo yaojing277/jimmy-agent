@@ -68,6 +68,17 @@ mkdir -p "$TMP/repo/$SUBDIR"
 for f in "${have[@]}"; do
   cp "$HERE/$f" "$TMP/repo/$SUBDIR/$f"
 done
+cd "$TMP/repo"
+# ⚠ 先只比對「資料檔」——README 帶時間戳,每次都會變。
+#   原本把 README 一起 add 再比對,於是 git diff --staged --quiet 永遠不成立,
+#   那道「內容沒變就不提交」的防呆從頭到尾是死碼(2026-12-20 實測:該次提交
+#   只改了 README 的那一行,三個資料檔與 12-09 那次逐位元組相同)。
+for f in "${have[@]}"; do git add "$SUBDIR/$f"; done
+if git diff --staged --quiet; then
+  echo "— 內容與上次備份相同，無需提交。"
+  exit 0
+fi
+
 cat > "$TMP/repo/$SUBDIR/README.md" <<EOF
 # jimmy_scripts 私密設定備份
 
@@ -80,12 +91,7 @@ cat > "$TMP/repo/$SUBDIR/README.md" <<EOF
 那些能重新產生，且不該放進 git。
 EOF
 
-cd "$TMP/repo"
-git add "$SUBDIR"
-if git diff --staged --quiet; then
-  echo "— 內容與上次備份相同，無需提交。"
-  exit 0
-fi
+git add "$SUBDIR/README.md"
 git -c user.name="jimmy" -c user.email="yaojing277@gmail.com" \
     commit -q -m "備份 jimmy_scripts 私密設定（$(date '+%Y-%m-%d %H:%M')）"
 git push -q
