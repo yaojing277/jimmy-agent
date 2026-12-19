@@ -17,6 +17,11 @@
   nav.top a { color:var(--text); text-decoration:none; background:var(--surface); border:1px solid var(--border);
               border-radius:10px; padding:10px 16px; font-size:.95rem; font-weight:600; }
   nav.top a:hover { border-color:var(--accent); }
+  nav.subs { display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+             margin:-14px 0 24px; font-size:.86rem; color:var(--text2); }
+  nav.subs a { color:var(--accent); text-decoration:none; background:var(--surface);
+               border:1px solid var(--border); border-radius:999px; padding:4px 12px; }
+  nav.subs a:hover { border-color:var(--accent); }
   .tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:28px; }
   input[type=search] { flex:1 1 240px; min-width:0; font:inherit; font-size:1rem; color:var(--text); background:var(--surface);
               border:1px solid var(--border); border-radius:10px; padding:10px 14px; }
@@ -54,6 +59,16 @@
 <nav class="top" aria-label="相關頁面">
   <a href="projects.html">🗂️ 專案總覽</a>
   <a href="https://yaojing277.github.io/yt-summaries/index.html" target="_blank" rel="noopener">🎬 影片摘要庫</a>
+</nav>
+<!-- 頻道專屬摘要庫。⚠ 這份清單對應 yt_summary.py 的 CHANNEL_PAGES ＋「其它」(補集)；
+     那邊新增頻道時要一併加在這裡，否則新的專屬頁在這頁沒有入口（不會報錯）。 -->
+<nav class="subs" aria-label="頻道專屬摘要庫">
+  <span>專屬庫</span>
+  <a href="https://yaojing277.github.io/yt-summaries/leverage-life.html" target="_blank" rel="noopener">槓桿人生</a>
+  <a href="https://yaojing277.github.io/yt-summaries/aliang-lev2.html" target="_blank" rel="noopener">阿良的正二人生</a>
+  <a href="https://yaojing277.github.io/yt-summaries/daren.html" target="_blank" rel="noopener">大仁來開槓</a>
+  <a href="https://yaojing277.github.io/yt-summaries/a8-aba.html" target="_blank" rel="noopener">A8 阿吧</a>
+  <a href="https://yaojing277.github.io/yt-summaries/other.html" target="_blank" rel="noopener">其它</a>
 </nav>
 <div class="tools">
   <input type="search" id="q" placeholder="搜尋教學，例如：藍牙、LINE、電視" aria-label="搜尋教學">
