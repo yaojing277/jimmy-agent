@@ -415,6 +415,11 @@ pip3 install --upgrade google-api-python-client google-auth-httplib2 google-auth
 **電視網頁開發規範見 `jimmy_scripts/tv_web/README.md`**（內建瀏覽器是偽裝成 iPad 的 Opera Presto：
 只有 ES5、無 Promise／fetch；遙控器是**虛擬滑鼠游標**，不觸發 keydown、返回鍵攔不到；可視區 1280×610）。
 
+`widget_0050/`（2026-12-21）：**iPhone 小工具（Claude App）——0050／00631L 即時市價**，主畫面各尺寸＋鎖定畫面。
+以 skill `iphone-widget-builder` 製作，只提交 `widget.js`／`widget.json`／`look.json`／`replies.json`（檢查用的盤中回應）；
+`check.mjs` 產生的 SVG／`index.html`／`preview.json`／`kept/` 由資料夾內 `.gitignore` 排除。改完要跑 checker 再 `publish_files` 更新同一個 artifact（slug 見 artifact 清單，**刻意不寫在本檔**）。
+資料源證交所 MIS `getStockInfo.jsp`（免金鑰）。⚠ **盤中主欄位 `z` 常是 `-`，成交價在 `trade.z`／`trade.t`**——盤前做的第一版看不出這個坑；盤前無 `trade` 物件，顯示昨收。漲跌停讀 API 的 `u`／`w`，不寫死。尚未實機驗證。
+
 `k7_connect/`（2026-12-13）：**「連線 K7」App**——點一下把 Keychron K7 藍牙鍵盤連回 Mac。改完 `main.swift` 跑 `build.sh`（產出 `docs/連線 K7.app`，不進版控；Dock 與桌面連結指向它，**勿搬動**）；日誌 `~/Library/Logs/k7_connect.log`；`--check` 只檢查、`--selftest` 會真的斷線重連。
 ⚠ **K7 斷線後不回應 Mac 的呼叫**（bluetoothd 記 `STATUS 704`＝page timeout），必須有人按鍵盤；**不可連續外呼**，會擋到鍵盤連進來。要根治閒置斷線＝藍牙模式長按 `Fn+S+O` 約 4 秒關閉自動休眠（較耗電）。
 

@@ -312,7 +312,7 @@
     <h1>Jimmy 專案總覽</h1>
     <p>個人開發專案、工具程式與自動化腳本</p>
   </div>
-  <div class="last-updated" id="lastUpdated">最後更新：2026-12-20</div>
+  <div class="last-updated" id="lastUpdated">最後更新：2026-12-21</div>
 </header>
 
 <nav class="portal" aria-label="主要入口">
@@ -896,6 +896,50 @@
       </div>
     </div>
 
+    <!-- iPhone 小工具：0050 與 00631L -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">📱</div>
+        <div class="card-meta">
+          <div class="card-name">iPhone 小工具：0050 與 00631L</div>
+          <div class="card-sub">主畫面／鎖定畫面即時市價 · Claude App · v1.0</div>
+        </div>
+        <span class="dot"></span>
+      </div>
+      <div class="badge-strip">
+        <span class="badge badge-blue">JavaScript</span>
+        <span class="badge badge-purple">Claude Widget</span>
+        <span class="badge badge-gray">TWSE MIS API</span>
+      </div>
+      <div class="card-desc">
+        在 iPhone 主畫面與鎖定畫面看 <b>0050</b> 與 <b>00631L</b> 的即時市價、漲跌與漲跌幅，
+        每 5 分鐘更新、可手動重新整理。資料來自證交所 MIS 即時報價（免金鑰），
+        中型以上加上<b>跌停 ↔ 昨收 ↔ 漲停</b>位置條，台股慣例紅漲綠跌。
+      </div>
+      <table class="sub-table">
+        <thead>
+          <tr><th>尺寸</th><th>顯示內容</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>小</td><td>兩檔代號、漲跌幅、市價</td></tr>
+          <tr><td>中</td><td>＋狀態（盤中 時間）、重新整理鍵、漲跌停位置條</td></tr>
+          <tr><td>大</td><td>兩檔各一區：名稱、市價、漲跌點數與幅度、跌停／昨收／漲停</td></tr>
+          <tr><td>超大（iPad）</td><td>＋開盤／最高／最低／成交量對照表</td></tr>
+          <tr><td>鎖定畫面</td><td>長方形兩檔各一行；時間上方一行；圓形顯示 0050</td></tr>
+          <tr><td>原始碼</td><td class="mono">jimmy_scripts/widget_0050/</td></tr>
+        </tbody>
+      </table>
+      <ul class="todo-list">
+        <li class="done">0050 即時市價（盤前顯示昨收、盤中顯示時間、收盤後顯示今日收盤）</li>
+        <li class="done">加入 00631L，兩檔並排；漲跌停區間直接讀 API（00631L ±20%）</li>
+        <li class="done">盤中成交價改讀 <code>trade.z</code>（主欄位盤中常為「-」）</li>
+        <li>實機上驗證盤中與收盤後的顯示</li>
+      </ul>
+      <div class="link-row">
+        <a class="link-btn secondary" href="https://github.com/yaojing277/jimmy-agent/tree/main/jimmy_scripts/widget_0050" target="_blank">⑂ 原始碼</a>
+      </div>
+    </div>
+
   </div>
 </section>
 
@@ -1050,6 +1094,13 @@
         <tr><th>日期</th><th>異動說明</th></tr>
       </thead>
       <tbody>
+        <tr>
+          <td style="white-space:nowrap; color:var(--text3);">2026-12-21</td>
+          <td>📱 <b>新專案：iPhone 小工具，主畫面與鎖定畫面看 0050／00631L 即時市價</b>（Claude App 的小工具，資料來自證交所 MIS 即時報價、免金鑰，每 5 分鐘更新）。起因：只是想「看幾個數字」，不必每次打開看盤 App。<br>
+          ⚠ <b>踩到的坑：盤中主欄位 <code>z</code>（成交價）常常是「-」</b>，真正的最新成交價在 <code>trade.z</code>。第一版是盤前做的，盤前所有欄位看起來都正常，<b>只有開盤後才現形</b>——那一版盤中會拿最佳買價頂替成交價。開盤後重抓一次才發現，已改成先讀 <code>trade.z</code>，買價頂替的做法拿掉了。<br>
+          漲跌停區間直接讀 API 給的值（00631L 是 ±20%、0050 是 ±10%），不寫死。<br>
+          <b>驗證</b>：用 09:05 真實盤中回應手算，0050 漲 1.33%、00631L 漲 2.94%，與畫面一致，且兩檔市價都落在當日高低之間。⚠ <b>尚未在實機上看過</b>。</td>
+        </tr>
         <tr>
           <td style="white-space:nowrap; color:var(--text3);">2026-12-20</td>
           <td>🗃️ <b>摘要庫新增「其它」專屬頁</b>，不屬於四個專屬頻道的影片全歸這裡（目前 8 部、涵蓋 8 個頻道）；說明總覽頁也補上五個專屬庫的入口。<br>
