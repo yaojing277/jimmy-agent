@@ -1,0 +1,8 @@
+{"level": 3, "use": "personal", "core": "0050 live price, change vs yesterday close (points and %), quote time, open/closed state", "asked": "", "theme": false, "build": "rates",
+"things": ["exchange quote board", "price tag", "day range bar low to high", "limit up/down band", "ticker tape", "candlestick"],
+"ideas": [
+ {"name": "Quote board", "body": "dark board, big price in red (up) or green (down) per Taiwan convention, change line under it", "holds": "price is hero, change and % under it, time in meta", "detail": "no logo, no extra stats in small", "own": true, "ground": "#111418, #1B2027, #E5484D, #2FA36B; dark twin same", "type": "default", "rows": "label left value right, monospaced digits", "fit": 5, "calm": false},
+ {"name": "Day range bar", "body": "white card, price hero, a horizontal bar from day low to high with a tick at yesterday close and a dot at the price", "holds": "dot = price position in day range, tick = prev close", "detail": "no volume", "own": false, "ground": "#FFFFFF, #F2F4F7, #D93A3F; dark #15181D", "type": "default", "rows": "open high low in a row of 3", "fit": 4, "calm": false},
+ {"name": "Intraday line", "body": "price hero over a line of today's samples with a dashed goal line at prev close", "holds": "line = today's path, dashed = yesterday close", "detail": "samples only when widget refreshes", "own": false, "ground": "#0E1116, #1F6FEB; light #FFFFFF", "type": "rounded", "rows": "none", "fit": 4, "calm": false},
+ {"name": "Plain card", "body": "white card, ink price, colored change text, gray time", "holds": "price hero, change in red/green words", "detail": "no shapes", "own": false, "ground": "#FFFFFF, #6B7280; dark #1C1C1E", "type": "default", "rows": "label value pairs", "fit": 4, "calm": true}
+]}

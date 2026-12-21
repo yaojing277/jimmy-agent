@@ -1,0 +1,8 @@
+# check.mjs 產生的檔案，每次檢查都會重寫，不進版控
+*.svg
+index.html
+preview.json
+start.js
+.rounds.json
+kept/
+review.json

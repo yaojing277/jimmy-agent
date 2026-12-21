@@ -1,0 +1,28 @@
+{
+ "skill": "e448275f.a01a75bc",
+ "harness": "1.1",
+ "name": "0050 與 00631L",
+ "prompt": "每天股市的 0050 即時市價；也加上 00631L",
+ "look": {
+  "level": 3,
+  "style": "Quote board",
+  "idea": "0050 與 00631L 現在多少錢、今天漲跌多少",
+  "hero": "0050 市價，紅漲綠跌",
+  "archetype": "number",
+  "palette": "dark board, Taiwan red up, green down",
+  "type": "default, number 34"
+ },
+ "hosts": [
+  "mis.twse.com.tw"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 5
+  }
+ ]
+}
