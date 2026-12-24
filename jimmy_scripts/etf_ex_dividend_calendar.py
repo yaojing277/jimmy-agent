@@ -50,13 +50,35 @@ _STOCK_RE = re.compile(r"^\d{4}$")
 KIND_LABEL = {"ex": "除息", "pay": "發放"}
 
 
+_NET_BACKOFF = (5, 10, 20)   # 秒；共 4 次嘗試，最壞約多等 35 秒＋逾時
+GAPI_RETRIES = 5             # googleapiclient 內建退避（5xx／429／連線中斷）；insert 不加，避免重複建事件
+
+
+def _get_json_retry(url, what, timeout=15):
+    """抓 TWSE JSON，連線層失敗（DNS、逾時、斷線）依 _NET_BACKOFF 退避重試，全失敗才拋出。
+    2026-12-23 雲端排程 etfDiv 碰到一次 DNS 解析失敗（gaierror）就整步崩潰、整輪標失敗，
+    備援排程因此當天又跑一次、多推一則 LINE；那種失敗幾秒後重試就會好。"""
+    last = None
+    for i in range(len(_NET_BACKOFF) + 1):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            last = e
+            if i < len(_NET_BACKOFF):
+                print(f"# {what} 讀取失敗（第 {i + 1} 次）：{e}；{_NET_BACKOFF[i]} 秒後重試", file=sys.stderr)
+                time.sleep(_NET_BACKOFF[i])
+    raise RuntimeError(f"{what} 讀取失敗（共 {len(_NET_BACKOFF) + 1} 次）：{last}")
+
+
 # ========================= 共用：取持股清單 =========================
 def holdings():
     """回傳 (etf_codes, stock_codes)，讀「股價試算」最新 Jimmy_YYMMDD 分頁 A 欄。"""
     service = usp.get_service()
     sheet = usp.resolve_latest_sheet(service)
     resp = service.spreadsheets().values().get(
-        spreadsheetId=usp.SPREADSHEET_ID, range=f"{sheet}!A2:A200").execute()
+        spreadsheetId=usp.SPREADSHEET_ID, range=f"{sheet}!A2:A200").execute(num_retries=GAPI_RETRIES)
     etfs, stocks = [], []
     for r in resp.get("values", []):
         if not r:
@@ -91,8 +113,7 @@ def _roc_date(s):
 
 def distributions(codes):
     """回傳 [{"code","amount","ex_date","pay_date"}, ...]，TWSE 已公告的收益分配時程。"""
-    with urllib.request.urlopen(ETF_DIV_URL, timeout=10) as r:
-        d = json.loads(r.read().decode("utf-8"))
+    d = _get_json_retry(ETF_DIV_URL, "TWSE ETF 收益分配表（etfDiv）")
     codeset = set(codes)
     out = []
     for row in d.get("data", []):
@@ -175,8 +196,7 @@ def stock_distributions(codes, need_yahoo=lambda code, ex, kind: True):
         if c in codeset and "息" in kind:
             recs[(c, dt.isoformat())] = (kind, val)
     try:
-        with urllib.request.urlopen(TWT48U_URL, timeout=10) as r:
-            d = json.loads(r.read().decode("utf-8"))
+        d = _get_json_retry(TWT48U_URL, "TWSE 除權除息預告表（TWT48U）")
         for row in d.get("data", []):
             code = str(row[1]).strip()
             ex = _roc_date(row[0])
@@ -244,7 +264,7 @@ def find_event(cal, code, kind, date_str):
     time_min = f"{day.isoformat()}T00:00:00Z"
     time_max = f"{(day + datetime.timedelta(days=1)).isoformat()}T00:00:00Z"
     resp = cal.events().list(calendarId=CALENDAR_ID, timeMin=time_min, timeMax=time_max,
-                              singleEvents=True).execute()
+                              singleEvents=True).execute(num_retries=GAPI_RETRIES)
     prefix = f"{code} {KIND_LABEL[kind]}"
     for ev in resp.get("items", []):
         if ev.get("summary", "").startswith(prefix):
@@ -265,7 +285,7 @@ def create_dividend_event(cal, code, kind, date_str, amt_str):
 
 
 def update_event_summary(cal, event_id, summary):
-    cal.events().patch(calendarId=CALENDAR_ID, eventId=event_id, body={"summary": summary}).execute()
+    cal.events().patch(calendarId=CALENDAR_ID, eventId=event_id, body={"summary": summary}).execute(num_retries=GAPI_RETRIES)
 
 
 def _load_events(cal, dates):
@@ -278,7 +298,7 @@ def _load_events(cal, dates):
     while True:
         resp = cal.events().list(calendarId=CALENDAR_ID, timeMin=f"{lo}T00:00:00Z",
                                   timeMax=f"{hi}T00:00:00Z", singleEvents=True,
-                                  maxResults=2500, pageToken=token).execute()
+                                  maxResults=2500, pageToken=token).execute(num_retries=GAPI_RETRIES)
         for ev in resp.get("items", []):
             day = ev.get("start", {}).get("date") or ev.get("start", {}).get("dateTime", "")[:10]
             by_day.setdefault(day, []).append(ev)
