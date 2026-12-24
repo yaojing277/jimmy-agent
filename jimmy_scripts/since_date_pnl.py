@@ -28,6 +28,7 @@ import collections
 import datetime as dt
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -254,40 +255,97 @@ def _json(url):
         return json.loads(r.read().decode("utf-8"))
 
 
-def _json_retry(url, what, tries=3):
+_RETRY_WAITS = (5, 15, 30, 60)   # 完整重試：共 5 次，最壞約 20×5＋110 ≈ 3.5 分鐘
+_QUICK_WAITS = (5,)              # 同一次排程稍早已整輪失敗過：只再快試 2 次，不重複久等
+
+
+def _json_retry(url, what, waits=_RETRY_WAITS, fail_marker=None):
     """抓 JSON，失敗重試；全部失敗就中止。
     配息資料抓不到時寧可整步失敗、不寫入，也不要拿缺漏的資料照算——2026-10-08 雲端排程
-    TWT49U 靜默失敗（twse_hist._fetch_exright 吞例外回空清單），0050 配息 1,800 被漏算卻照常寫入。"""
+    TWT49U 靜默失敗（twse_hist._fetch_exright 吞例外回空清單），0050 配息 1,800 被漏算卻照常寫入。
+    fail_marker：全部失敗時建立這個檔，讓同一次排程後面的步驟知道已經久等過、改走快試。"""
     last = None
-    for i in range(tries):
+    for i in range(len(waits) + 1):
         try:
             return _json(url)
         except Exception as e:
             last = e
-            time.sleep(3 * (i + 1))
-    sys.exit(f"✗ {what}取得失敗（重試 {tries} 次）：{last}；未寫入，避免漏算配息")
+            if i < len(waits):
+                print(f"# {what}讀取失敗（第 {i + 1} 次）：{e}；{waits[i]} 秒後重試", file=sys.stderr)
+                time.sleep(waits[i])
+    if fail_marker:
+        try:
+            open(fail_marker, "w").close()
+        except OSError:
+            pass
+    sys.exit(f"✗ {what}取得失敗（重試 {len(waits) + 1} 次）：{last}；未寫入，避免漏算配息")
+
+
+# ── 除權息資料共用快取（2026-12-23 起） ─────────────────────────────
+# 同一次排程有好幾步（同步股價 Wealth OS、加碼損益、兩份加碼報告）各自向 TWSE／櫃買抓
+# 除權息資料。GitHub runner 連台灣官方站台時好時壞：2026-12-22 晚上「同步股價」22:01
+# 逾時失敗、下一步 22:02 卻抓到了，再下兩步又各自重抓、又逾時失敗。
+# 改成：一律抓「起始年 1/1～今天」這個較大的範圍（各步驟起算日不同，範圍統一才共用得到），
+# 成功的回應存進 DIV_CACHE_DIR（workflow 設定；每次排程都是全新 runner，不會吃到舊資料），
+# 後面的步驟直接讀檔，再各自篩出需要的日期。本機沒設 DIV_CACHE_DIR 時只在同一支程式內共用。
+_DIV_MEM = {}
+
+
+def _div_cached_json(key, url, what, valid=lambda j: True):
+    if key in _DIV_MEM:
+        return _DIV_MEM[key]
+    cdir = os.environ.get("DIV_CACHE_DIR")
+    path = os.path.join(cdir, f"{key}.json") if cdir else None
+    if cdir:
+        os.makedirs(cdir, exist_ok=True)           # 先建好：第一步就失敗時，失敗標記才寫得進去
+    if path and os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            j = json.load(f)
+        print(f"[快取] {what}：沿用本次排程稍早抓到的資料", file=sys.stderr)
+    else:
+        marker = f"{path}.failed" if path else None
+        quick = bool(marker and os.path.exists(marker))
+        j = _json_retry(url, what, waits=_QUICK_WAITS if quick else _RETRY_WAITS,
+                        fail_marker=marker)
+        if path and valid(j):                      # 回應異常（stat 不對）不存，留給後面的步驟重抓
+            tmp = f"{path}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(j, f, ensure_ascii=False)
+            os.replace(tmp, path)
+            if os.path.exists(marker):
+                os.remove(marker)
+    if valid(j):
+        _DIV_MEM[key] = j
+    return j
 
 
 def cash_dividends(start, end):
-    """{code: [(ex_date, 每股現金股利)]}，上市（TWT49U 權值+息值）＋上櫃（櫃買 exDailyQ 息值）。"""
+    """{code: [(ex_date, 每股現金股利)]}，上市（TWT49U 權值+息值）＋上櫃（櫃買 exDailyQ 息值）。
+    實際查詢範圍統一為「start 那年 1/1～max(end, 今天)」以便各步驟共用快取，再篩回 [start, end]。"""
+    q0, q1 = dt.date(start.year, 1, 1), max(end, dt.date.today())
+    tag = f"{q0:%Y%m%d}_{q1:%Y%m%d}"
     out = collections.defaultdict(set)
-    j = _json_retry("https://www.twse.com.tw/rwd/zh/exRight/TWT49U?response=json"
-                    f"&startDate={start:%Y%m%d}&endDate={end:%Y%m%d}", "TWSE 除權息資料")
+    twse_ok = lambda j: j.get("stat") == "OK" or "沒有符合條件" in str(j.get("stat"))
+    j = _div_cached_json(f"twse_TWT49U_{tag}",
+                         "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?response=json"
+                         f"&startDate={q0:%Y%m%d}&endDate={q1:%Y%m%d}", "TWSE 除權息資料", twse_ok)
     if j.get("stat") == "OK":
         for r in j.get("data", []):
             d, val = th._roc_date(r[0]), th._f(r[5])
-            if d and val is not None and "息" in str(r[6]):
+            if d and start <= d <= end and val is not None and "息" in str(r[6]):
                 out[str(r[1]).strip()].add((d, val))
-    elif "沒有符合條件" not in str(j.get("stat")):     # 期間內確實沒資料是正常，其餘一律視為失敗
+    elif not twse_ok(j):                               # 期間內確實沒資料是正常，其餘一律視為失敗
         sys.exit(f"✗ TWSE 除權息資料回應異常：{j.get('stat')}；未寫入")
-    j = _json_retry("https://www.tpex.org.tw/www/zh-tw/bulletin/exDailyQ?response=json"
-                    f"&startDate={start:%Y/%m/%d}&endDate={end:%Y/%m/%d}", "櫃買除息資料")
+    j = _div_cached_json(f"tpex_exDailyQ_{tag}",
+                         "https://www.tpex.org.tw/www/zh-tw/bulletin/exDailyQ?response=json"
+                         f"&startDate={q0:%Y/%m/%d}&endDate={q1:%Y/%m/%d}", "櫃買除息資料")
     for t in j.get("tables", []):
         for r in t.get("data", []):
             y, m, d = (int(x) for x in str(r[0]).split("/"))
+            exd = dt.date(y + 1911, m, d)
             cash = float(str(r[6]).replace(",", "") or 0)
-            if cash > 0:
-                out[str(r[1]).strip()].add((dt.date(y + 1911, m, d), cash))
+            if cash > 0 and start <= exd <= end:
+                out[str(r[1]).strip()].add((exd, cash))
     return {k: sorted(v) for k, v in out.items()}
 
 
